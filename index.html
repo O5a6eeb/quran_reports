@@ -116,8 +116,16 @@
             <input id="reportDate" type="date" required>
           </div>
           <div>
-            <label>السورة / الجزء</label>
-            <input id="surahJuz" required placeholder="مثال: سورة البقرة / الجزء 2">
+            <label>الجزء</label>
+            <select id="juzSelect" required>
+              <option value="">— اختر الجزء —</option>
+            </select>
+          </div>
+          <div>
+            <label>اسم السورة</label>
+            <select id="surahSelect" required disabled>
+              <option value="">— اختر الجزء أولاً —</option>
+            </select>
           </div>
         </div>
 
@@ -156,7 +164,7 @@
       </div>
       <div class="filter-row">
         <div>
-          <label>بحث عن طالب / شيخ / سورة</label>
+          <label>بحث عن طالب / شيخ / جزء / سورة</label>
           <input id="filterStudent" placeholder="اكتب للبحث...">
         </div>
       </div>
@@ -189,6 +197,40 @@
   const { createClient } = window.supabase;
   const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  // ===== خريطة الأجزاء وسور كل جزء =====
+  const JUZ_SURAHS = {
+    "الجزء 1": ["الفاتحة", "البقرة"],
+    "الجزء 2": ["البقرة"],
+    "الجزء 3": ["البقرة", "آل عمران"],
+    "الجزء 4": ["آل عمران", "النساء"],
+    "الجزء 5": ["النساء"],
+    "الجزء 6": ["النساء", "المائدة"],
+    "الجزء 7": ["المائدة", "الأنعام"],
+    "الجزء 8": ["الأنعام", "الأعراف"],
+    "الجزء 9": ["الأعراف", "الأنفال"],
+    "الجزء 10": ["الأنفال", "التوبة"],
+    "الجزء 11": ["التوبة", "يونس", "هود"],
+    "الجزء 12": ["هود", "يوسف"],
+    "الجزء 13": ["يوسف", "الرعد", "إبراهيم"],
+    "الجزء 14": ["الحجر", "النحل"],
+    "الجزء 15": ["الإسراء", "الكهف"],
+    "الجزء 16": ["الكهف", "مريم", "طه"],
+    "الجزء 17": ["الأنبياء", "الحج"],
+    "الجزء 18": ["المؤمنون", "النور"],
+    "الجزء 19": ["الفرقان", "الشعراء", "النمل"],
+    "الجزء 20": ["النمل", "القصص", "العنكبوت"],
+    "الجزء 21": ["العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب"],
+    "الجزء 22": ["الأحزاب", "سبأ", "فاطر", "يس"],
+    "الجزء 23": ["يس", "الصافات", "ص", "الزمر"],
+    "الجزء 24": ["الزمر", "غافر", "فصلت"],
+    "الجزء 25": ["فصلت", "الشورى", "الزخرف", "الدخان", "الجاثية"],
+    "الجزء 26": ["الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات"],
+    "الجزء 27": ["الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد"],
+    "الجزء 28": ["المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم"],
+    "الجزء 29": ["الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات"],
+    "الجزء 30": ["النبأ", "النازعات", "عبس", "التكوير", "الانفطار", "المطففين", "الانشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"]
+  };
+
   let reports = [];
   let mode = 'student';
   let isLoading = false;
@@ -204,6 +246,28 @@
   function todayStr() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  // ===== تعبئة قائمة الأجزاء =====
+  function initJuzSelect() {
+    const sel = $('juzSelect');
+    sel.innerHTML = '<option value="">— اختر الجزء —</option>' +
+      Object.keys(JUZ_SURAHS).map(j => `<option value="${j}">${j}</option>`).join('');
+  }
+
+  // ===== تعبئة السور حسب الجزء =====
+  function updateSurahSelect() {
+    const juz = $('juzSelect').value;
+    const sel = $('surahSelect');
+    if (!juz) {
+      sel.innerHTML = '<option value="">— اختر الجزء أولاً —</option>';
+      sel.disabled = true;
+      return;
+    }
+    const surahs = JUZ_SURAHS[juz] || [];
+    sel.innerHTML = '<option value="">— اختر السورة —</option>' +
+      surahs.map(s => `<option value="${s}">سورة ${s}</option>`).join('');
+    sel.disabled = false;
   }
 
   async function refresh() {
@@ -275,6 +339,13 @@
     }).filter(e => e.place || e.count > 0 || e.notes);
   }
 
+  function reportLocation(r) {
+    if (r.juz || r.surah_name) {
+      return [r.juz, r.surah_name ? 'سورة ' + r.surah_name : ''].filter(Boolean).join(' • ');
+    }
+    return r.surah_juz || '—';
+  }
+
   function reportCardHTML(r, withActions = true) {
     const errors = r.errors || [];
     const rows = errors.length
@@ -292,7 +363,7 @@
         <div class="report-head">
           <div>
             <h3>${esc(r.student)}</h3>
-            <p class="muted">${esc(r.surah_juz)} • ${esc(r.date)}</p>
+            <p class="muted">${esc(reportLocation(r))} • ${esc(r.date)}</p>
           </div>
           <span class="badge">الشيخ: ${esc(r.sheikh)}</span>
         </div>
@@ -326,7 +397,7 @@
     const q = ($('filterStudent')?.value || '').trim();
     const list = reports.filter(r => {
       if (!q) return true;
-      return [r.student, r.sheikh, r.surah_juz].some(v => (v || '').includes(q));
+      return [r.student, r.sheikh, r.surah_juz, r.juz, r.surah_name].some(v => (v || '').includes(q));
     });
 
     $('reportsList').innerHTML = list.length
@@ -380,7 +451,7 @@
         <div class="stat"><span>النسيان</span><b>${totals['نسيان'] || 0}</b></div>
       </div>
       <div class="card">
-        <strong>آخر تقرير:</strong> ${esc(latest.date)} — ${esc(latest.surah_juz)}<br>
+        <strong>آخر تقرير:</strong> ${esc(latest.date)} — ${esc(reportLocation(latest))}<br>
         <strong>المطلوب للمرة القادمة:</strong> ${esc(latest.next_required || '—')}
       </div>
     `;
@@ -409,6 +480,9 @@
           </tr>`).join('')
       : `<tr><td colspan="4">لا توجد أخطاء مسجلة</td></tr>`;
 
+    const juzTxt = r.juz || (r.surah_juz && r.surah_juz.includes('-') ? r.surah_juz.split('-')[0].trim() : (r.surah_juz || '—'));
+    const surahTxt = r.surah_name || (r.surah_juz && r.surah_juz.includes('-') ? r.surah_juz.split('-')[1].trim() : '—');
+
     const html = `<!doctype html>
     <html lang="ar" dir="rtl">
     <head>
@@ -436,7 +510,8 @@
         <p><strong>الطالب:</strong> ${esc(r.student)}</p>
         <p><strong>الشيخ:</strong> ${esc(r.sheikh)}</p>
         <p><strong>التاريخ:</strong> ${esc(r.date)}</p>
-        <p><strong>السورة / الجزء:</strong> ${esc(r.surah_juz)}</p>
+        <p><strong>الجزء:</strong> ${esc(juzTxt)}</p>
+        <p><strong>السورة:</strong> ${esc(surahTxt)}</p>
       </div>
 
       <table>
@@ -473,12 +548,16 @@
     const phone = prompt('أدخل رقم واتساب مع كود الدولة (مثال: 9627xxxxxxxx). اتركه فارغاً للإرسال بدون رقم محدد:', '');
     if (phone === null) return;
 
+    const juzTxt = r.juz || (r.surah_juz && r.surah_juz.includes('-') ? r.surah_juz.split('-')[0].trim() : (r.surah_juz || '—'));
+    const surahTxt = r.surah_name || (r.surah_juz && r.surah_juz.includes('-') ? r.surah_juz.split('-')[1].trim() : '—');
+
     const lines = [
       'تقرير تسميع القرآن',
       `الطالب: ${r.student}`,
       `الشيخ: ${r.sheikh}`,
       `التاريخ: ${r.date}`,
-      `السورة/الجزء: ${r.surah_juz}`,
+      `الجزء: ${juzTxt}`,
+      `السورة: ${surahTxt}`,
       '—— الأخطاء ——'
     ];
     (r.errors || []).forEach(e => {
@@ -524,12 +603,14 @@
   $('addErrorRow').onclick = () => addErrorRow();
   $('filterStudent').oninput = renderTeacherReports;
   $('studentSelect').onchange = renderStudentView;
+  $('juzSelect').onchange = updateSurahSelect;
 
   $('clearForm').onclick = () => {
     $('reportForm').reset();
     document.querySelector('#errorsTable tbody').innerHTML = '';
     addErrorRow();
     $('reportDate').value = todayStr();
+    updateSurahSelect();
   };
 
   $('reportForm').onsubmit = async (e) => {
@@ -538,10 +619,11 @@
     const student = $('studentName').value.trim();
     const sheikh = $('sheikhName').value.trim();
     const date = $('reportDate').value;
-    const surahJuz = $('surahJuz').value.trim();
+    const juz = $('juzSelect').value;
+    const surahName = $('surahSelect').value;
 
-    if (!student || !sheikh || !date || !surahJuz) {
-      alert('املأ الحقول الأساسية: الطالب، الشيخ، التاريخ، السورة/الجزء');
+    if (!student || !sheikh || !date || !juz || !surahName) {
+      alert('املأ الحقول الأساسية: الطالب، الشيخ، التاريخ، الجزء، السورة');
       return;
     }
 
@@ -549,7 +631,9 @@
       student,
       sheikh,
       date,
-      surah_juz: surahJuz,
+      juz,
+      surah_name: surahName,
+      surah_juz: `${juz} - سورة ${surahName}`,
       next_required: $('nextRequired').value.trim(),
       errors: collectErrors()
     };
@@ -562,6 +646,7 @@
       document.querySelector('#errorsTable tbody').innerHTML = '';
       addErrorRow();
       $('reportDate').value = todayStr();
+      updateSurahSelect();
       await refresh();
     } catch (err) {
       alert('خطأ في الحفظ: ' + err.message);
@@ -569,6 +654,8 @@
   };
 
   $('reportDate').value = todayStr();
+  initJuzSelect();
+  updateSurahSelect();
   addErrorRow();
   refresh();
 </script>
