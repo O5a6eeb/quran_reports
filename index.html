@@ -125,6 +125,13 @@ th{background:var(--navy);color:#fff;font-weight:800}
 .modal-body{padding:18px}
 .modal .icon-btn{color:var(--text);border-color:var(--border);background:var(--bg2)}
 .confirm-msg{margin:0 0 16px;line-height:1.8}
+.surah-box{border:1px solid var(--border);border-radius:14px;padding:10px;background:var(--bg2);margin-bottom:12px}
+.surah-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.surah-top label{margin:0}
+.surah-quick{display:flex;gap:6px;flex-wrap:wrap}
+.surah-chips{display:flex;gap:6px;flex-wrap:wrap;max-height:130px;overflow:auto;padding:2px}
+.surah-chip{border:1px solid var(--border);background:var(--card);color:var(--text);padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.surah-chip.active{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);border-color:var(--gold)}
 .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:620px;background:var(--card);border:1px solid var(--border);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(11,31,58,.12);display:flex;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:900}
 .nav-btn{background:transparent;border:0;color:var(--muted);font-family:inherit;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;border-radius:12px;flex:1}
 .nav-btn svg{width:20px;height:20px}
@@ -280,7 +287,6 @@ th{background:var(--navy);color:#fff;font-weight:800}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-/* ===== إعدادات ===== */
 const SB_URL='https://jnjspcdmdopfyomugabe.supabase.co';
 const SB_KEY='sb_publishable_2s8Hr2hFP20GoB55jO-GkA_zxOPLLEW';
 const PIN='1234';
@@ -288,7 +294,7 @@ const {createClient}=window.supabase;
 const db=createClient(SB_URL,SB_KEY);
 
 const JUZ={
-"الجزء 1":["الفاتحة","البقرة"],"الجزء 2":["البقرة"],"الجزء 3":["البقرة","آل عمران"],"الجزء 4":["آل عمران","النساء"],"الجزء 5":["النساء"],"الجزء 6":["النساء","المائدة"],"الجزء 7":["المائدة","الأنعام"],"الجزء 8":["الأنعام","الأعراف"],"الجزء 9":["الأعراف","الأنفال"],"الجزء 10":["الأنفال","التوبة"],"الجزء 11":["التوبة","يونس","هود"],"الجزء 12":["هود","يوسف"],"الجزء 13":["يوسف","الرعد","إبراهيم"],"الجزء 14":["الحجر","النحل"],"الجزء 15":["الإسراء","الكهف"],"الجزء 16":["الكهف","مريم","طه"],"الجزء 17":["الأنبياء","الحج"],"الجزء 18":["المؤمنون","النور"],"الجزء 19":["الفرقان","الشعراء","النمل"],"الجزء 20":["النمل","القصص","العنكبوت"],"الجزء 21":["العنكبوت","الروم","لقمان","السجدة","الأحزاب"],"الجزء 22":["الأحزاب","سبأ","فاطر","يس"],"الجزء 23":["يس","الصافات","ص","الزمر"],"الجزء 24":["الزمر","غافر","فصلت"],"الجزء 25":["فصلت","الشورى","الزخرف","الدخان","الجاثية"],"الجزء 26":["الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات"],"الجزء 27":["الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد"],"الجزء 28":["المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم"],"الجزء 29":["الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات"],"الجزء 30":["النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"]
+"الجزء 1":["الفاتحة","البقرة"],"الجزء 2":["البقرة"],"الجزء 3":["البقرة","آل عمران"],"الجزء 4":["آل عمران","النساء"],"الجزء 5":["النساء"],"الجزء 6":["النساء","المائدة"],"الجزء 7":["المائدة","الأنعام"],"الجزء 8":["الأنعام","الأعراف"],"الجزء 9":["الأعراف","الأنفال"],"الجزء 10":["الأنفال","التوبة"],"الجزء 11":["التوبة","يونس","هود"],"الجزء 12":["هود","يوسف"],"الجزء 13":["يوسف","الرعد","إبراهيم"],"الجزء 14":["الحجر","النحل"],"الجزء 15":["الإسراء","الكهف"],"الجزء 16":["الكهف","مريم","طه"],"الجزء 17":["الأنبياء","الحج"],"الجزء 18":["المؤمنون","النور"],"الجزء 19":["الفرقان","الشعراء","النمل"],"الجزء 20":["النمل","القصص","العنكبوت"],"الجزء 21":["العنكبوت","الروم","لقمان","السجدة","الأحزاب"],"الجزء 22":["الأحزاب","سبأ","فاطر","يس"],"الجزء 23":["يس","الصافات","ص","الزمر"],"الجزء 24":["الزمر","غافر","فصلت"],"الجزء 25":["فصلت","الشورى","الزخرف","الدخان","الجاثية"],"الجزء 26":["الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات"],"الجزء 27":["الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد"],"الجزء 28":["المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم"],"الجزء 29":["الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلون"],"الجزء 30":["النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"]
 };
 
 const I={
@@ -310,7 +316,7 @@ moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 };
 
 let reports=[],plans=[],mode='student',period='all',isLoading=false,loaded=false,activeTab='add';
-let editingId=null,draftTimer=null;
+let editingId=null,draftTimer=null,selectedSurahs=new Set();
 const DRAFT_KEY='noorReportDraft';
 const expanded=new Set(),charts={};
 const $=id=>document.getElementById(id);
@@ -320,6 +326,24 @@ const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function hl(t,q){t=esc(t);if(!q)return t;try{return t.replace(new RegExp('('+escRe(esc(q))+')','gi'),'<mark>$1</mark>')}catch(e){return t}}
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function formatSurahText(r){
+  const s=(r.surah_name||'').trim();
+  if(!s||s==='الجزء كامل')return 'الجزء كامل';
+  const parts=s.split(/[،,]/).map(x=>x.trim()).filter(Boolean);
+  const fmt=p=>(p.startsWith('سورة')||p.startsWith('من ')||p.includes('جزء'))?p:'سورة '+p;
+  if(parts.length>1)return parts.map(fmt).join('، ');
+  return fmt(s);
+}
+function reportLocation(r){
+  const j=(r.juz||'').trim();
+  const s=(r.surah_name||'').trim();
+  if(j&&j!=='أكثر من جزء'){
+    if(!s||s==='الجزء كامل')return j+' كامل';
+    return j+' • '+formatSurahText(r);
+  }
+  return s?formatSurahText(r):(r.surah_juz||'—');
+}
 
 function toast(m,t='ok'){const c=$('toastContainer'),e=document.createElement('div');e.className='toast '+(t==='ok'?'':t);e.textContent=m;c.appendChild(e);setTimeout(()=>{e.classList.add('hide');setTimeout(()=>e.remove(),350)},2600)}
 const setLoading=on=>document.body.classList.toggle('loading',on);
@@ -339,8 +363,30 @@ const statCard=(icon,label,val,sub='')=>'<div class="stat-card"><div class="stat
 function ringCard(p,label,center,color){p=Math.max(0,Math.min(100,Number(p)||0));const R=48,C=2*Math.PI*R,off=C*(1-p/100);return '<div class="ring-card"><div class="ring-wrap"><svg viewBox="0 0 116 116"><circle class="ring-bg" cx="58" cy="58" r="'+R+'"/><circle class="ring-fg" cx="58" cy="58" r="'+R+'" style="stroke:'+color+';stroke-dasharray:'+C+';stroke-dashoffset:'+C+'" data-off="'+off+'"/></svg><div class="ring-center">'+esc(center)+'</div></div><div class="ring-label">'+esc(label)+'</div></div>'}
 const animRings=root=>requestAnimationFrame(()=>root.querySelectorAll('.ring-fg').forEach(el=>setTimeout(()=>{el.style.strokeDashoffset=el.dataset.off},60)));
 
-function initJuz(){const s=$('juzSelect');s.innerHTML='<option value="">— اختر الجزء —</option>'+Object.keys(JUZ).map(j=>'<option>'+j+'</option>').join('')}
-function updSurah(){const j=$('juzSelect').value,s=$('surahSelect');if(!j){s.innerHTML='<option value="">— اختر الجزء أولاً —</option>';s.disabled=true;return}s.innerHTML='<option value="">— اختر السورة —</option>'+JUZ[j].map(x=>'<option value="'+x+'">سورة '+x+'</option>').join('');s.disabled=false}
+/* ===== الأجزاء والسور المتعددة ===== */
+function initJuz(){
+  const s=$('juzSelect');
+  s.innerHTML='<option value="">— اختر الجزء —</option>'+Object.keys(JUZ).map(j=>'<option>'+j+'</option>').join('')+'<option value="أكثر من جزء">أكثر من جزء / نطاق حر</option>';
+}
+function buildSurahChips(){
+  const juz=$('juzSelect').value,wrap=$('surahChipsBox'),chips=$('surahChips'),hint=$('surahHint');
+  if(!wrap)return;
+  if(!juz){wrap.hidden=true;return}
+  wrap.hidden=false;
+  if(juz==='أكثر من جزء'){
+    chips.innerHTML='';selectedSurahs.clear();
+    hint.textContent='اكتب السور أو النطاق في الخانة بالأسفل (مثال: من سورة الحج إلى سورة النور).';
+    return;
+  }
+  hint.textContent='اختر سورة أو أكثر، أو اتركها فارغة لتسجيل "الجزء كامل".';
+  const list=JUZ[juz]||[];
+  chips.innerHTML=list.map(s=>'<button type="button" class="surah-chip'+(selectedSurahs.has(s)?' active':'')+'" data-s="'+esc(s)+'">'+esc(s)+'</button>').join('');
+  chips.querySelectorAll('.surah-chip').forEach(b=>b.onclick=()=>{
+    const s=b.dataset.s;
+    selectedSurahs.has(s)?selectedSurahs.delete(s):selectedSurahs.add(s);
+    b.classList.toggle('active');saveDraft();
+  });
+}
 
 function collectErrorRows(){return [...document.querySelectorAll('#errorsTable tbody tr')].map(tr=>{const e=tr.querySelectorAll('select,input');return{category:e[0].value,place:e[1].value,count:e[2].value,notes:e[3].value}})}
 function addErrorRow(){const tb=document.querySelector('#errorsTable tbody'),tr=document.createElement('tr');tr.innerHTML='<td><select><option>ترددات</option><option>أخطاء لغوية</option><option>نسيان</option></select></td><td><input placeholder="الكلمة / الآية"></td><td><input type="number" min="0" placeholder="0"></td><td><input placeholder="ملاحظة"></td><td><button type="button" class="btn danger small">حذف</button></td>';tr.querySelector('button').onclick=()=>{tr.remove();saveDraft()};tb.appendChild(tr)}
@@ -349,7 +395,7 @@ function collectErrors(){return collectErrorRows().map(e=>({category:e.category,
 /* ===== المسودة ===== */
 function saveDraft(){
   if(editingId||!$('reportForm'))return;
-  const d={student:$('studentName').value,sheikh:$('sheikhName').value,date:$('reportDate').value,juz:$('juzSelect').value,surah:$('surahSelect').value,page:$('pageNumber').value,ayah:$('ayahNumber').value,grade:$('gradeSelect').value,next:$('nextRequired').value,errors:collectErrorRows()};
+  const d={student:$('studentName').value,sheikh:$('sheikhName').value,date:$('reportDate').value,juz:$('juzSelect').value,surahs:[...selectedSurahs],surahExtra:$('surahExtra').value,page:$('pageNumber').value,ayah:$('ayahNumber').value,grade:$('gradeSelect').value,next:$('nextRequired').value,errors:collectErrorRows()};
   try{localStorage.setItem(DRAFT_KEY,JSON.stringify(d))}catch(e){}
 }
 function clearDraft(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
@@ -376,7 +422,8 @@ function applyDraft(d){
   $('ayahNumber').value=d.ayah||'';
   $('gradeSelect').value=d.grade||'';
   $('nextRequired').value=d.next||'';
-  if(d.juz){$('juzSelect').value=d.juz;updSurah();if(d.surah)$('surahSelect').value=d.surah}
+  $('surahExtra').value=d.surahExtra||'';
+  if(d.juz){$('juzSelect').value=d.juz;selectedSurahs=new Set(d.surahs||[]);buildSurahChips()}
   fillErrors(d.errors);
   toast('تم استرجاع المسودة السابقة','info');
 }
@@ -408,7 +455,7 @@ const gCls=g=>g==='ممتاز'?'done':g==='جيد جداً'?'grade':g==='جيد'
 const stCls=s=>s==='منجز'?'done':s==='متأخر'?'late':'pending';
 function reportCard(r,opt={}){
   const q=opt.q||'',act=opt.act!==false,open=expanded.has(String(r.id)),errs=r.errors||[];
-  const loc=[r.juz,r.surah_name?'سورة '+r.surah_name:''].filter(Boolean).join(' • ')||r.surah_juz||'—';
+  const loc=reportLocation(r);
   let chips='<span class="chip">'+I.book+hl(loc,q)+'</span>';
   if(r.page_number)chips+='<span class="chip">'+I.page+'صفحة '+hl(r.page_number,q)+'</span>';
   if(r.ayah_number)chips+='<span class="chip">'+I.ayah+'آية '+hl(r.ayah_number,q)+'</span>';
@@ -493,7 +540,7 @@ function renderStudent(){
   const highPct=Math.round(list.filter(r=>r.grade==='ممتاز'||r.grade==='جيد جداً').length/list.length*100);
   const donePct=myPlans.length?Math.round(myPlans.filter(p=>p.status==='منجز').length/myPlans.length*100):0;
   const last=list[0];
-  sum.innerHTML='<div class="rings-grid">'+ringCard(highPct,'التقديرات العالية',highPct+'%','var(--gold)')+ringCard(donePct,'المقررات المنجزة',donePct+'%','#128c7e')+'</div><div class="stat-grid" id="stStats">'+statCard(I.book,'عدد التقارير',list.length)+statCard(I.alert,'الترددات',tot['ترددات'])+statCard(I.alert,'أخطاء لغوية',tot['أخطاء لغوية'])+statCard(I.alert,'النسيان',tot['نسيان'])+'</div><div class="latest-card"><div class="latest-head"><span class="badge">آخر تقرير</span>'+(last.grade?'<span class="badge '+gCls(last.grade)+'">'+esc(last.grade)+'</span>':'')+'<span class="muted">'+esc(last.date||'')+' • '+esc([last.juz,last.surah_name?'سورة '+last.surah_name:''].filter(Boolean).join(' • ')||last.surah_juz||'—')+'</span></div><div class="next-box" style="margin:0"><strong>المطلوب للمرة القادمة:</strong> '+esc(last.next_required||'—')+'</div></div>';
+  sum.innerHTML='<div class="rings-grid">'+ringCard(highPct,'التقديرات العالية',highPct+'%','var(--gold)')+ringCard(donePct,'المقررات المنجزة',donePct+'%','#128c7e')+'</div><div class="stat-grid" id="stStats">'+statCard(I.book,'عدد التقارير',list.length)+statCard(I.alert,'الترددات',tot['ترددات'])+statCard(I.alert,'أخطاء لغوية',tot['أخطاء لغوية'])+statCard(I.alert,'النسيان',tot['نسيان'])+'</div><div class="latest-card"><div class="latest-head"><span class="badge">آخر تقرير</span>'+(last.grade?'<span class="badge '+gCls(last.grade)+'">'+esc(last.grade)+'</span>':'')+'<span class="muted">'+esc(last.date||'')+' • '+esc(reportLocation(last))+'</span></div><div class="next-box" style="margin:0"><strong>المطلوب للمرة القادمة:</strong> '+esc(last.next_required||'—')+'</div></div>';
   animRings(sum);animCounts(sum);
   cw.style.display='grid';
   lr.innerHTML='<h2>تقاريري</h2>'+list.map(r=>reportCard(r,{act:false})).join('');
@@ -511,7 +558,6 @@ function setTab(t){activeTab=t;document.querySelectorAll('#teacherTabs .tab-btn'
 function updateNav(){$('navStudent').classList.toggle('active',mode==='student');$('navTeacher').classList.toggle('active',mode==='teacher'&&activeTab!=='stats');$('navStats').classList.toggle('active',mode==='teacher'&&activeTab==='stats');$('btnTeacher').classList.toggle('active',mode==='teacher');$('btnStudent').classList.toggle('active',mode==='student')}
 async function setMode(m){if(m==='teacher'&&mode!=='teacher'){const p=await pinModal();if(p===null)return;if(p!==PIN){toast('رمز غير صحيح','error');return}}mode=m;$('teacherView').hidden=m!=='teacher';$('studentView').hidden=m!=='student';if(m==='teacher')setTab('add');renderAll()}
 function renderAll(){renderOverview();renderPlans();renderTeacherReports();renderTeacherStats();renderStudentSelect();renderStudent();updateNav()}
-
 function theme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('noorTheme',t);$('themeToggle').innerHTML=t==='dark'?I.sun:I.moon;renderAll()}
 
 /* ===== إضافة / تعديل تقرير ===== */
@@ -519,16 +565,19 @@ function editReport(id){const r=reports.find(x=>String(x.id)===String(id));if(r)
 
 function openReportModal(report=null){
   editingId=report?String(report.id):null;
+  selectedSurahs=new Set();
   const tt=report?'تعديل التقرير':'إضافة تقرير تسميع';
-  openModal('<div class="modal-head"><h2>'+tt+'</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="reportForm"><div class="form-grid"><div><label>اسم الطالب</label><input id="studentName" required list="stList" placeholder="مثال: محمد أحمد"><datalist id="stList"></datalist></div><div><label>اسم الشيخ</label><input id="sheikhName" required placeholder="مثال: الشيخ خالد"></div><div><label>التاريخ</label><input id="reportDate" type="date" required></div><div><label>الجزء</label><select id="juzSelect" required></select></div><div><label>اسم السورة</label><select id="surahSelect" required disabled><option value="">— اختر الجزء أولاً —</option></select></div><div><label>رقم الصفحة</label><input id="pageNumber" type="number" min="1" max="604" placeholder="1 - 604"></div><div><label>الآية / الآيات</label><input id="ayahNumber" placeholder="مثال: 1-5 أو 255"></div><div><label>التقدير العام</label><select id="gradeSelect" required><option value="">— اختر التقدير —</option><option>ممتاز</option><option>جيد جداً</option><option>جيد</option><option>يحتاج تركيز</option></select></div></div><label>جدول الأخطاء</label><div style="overflow-x:auto"><table id="errorsTable"><thead><tr><th>التصنيف</th><th>الموضع / الكلمة</th><th>العدد</th><th>ملاحظات</th><th>حذف</th></tr></thead><tbody></tbody></table></div><button type="button" id="addErrorRow" class="btn secondary small">+ إضافة خطأ</button><div style="margin-top:12px"><label>المطلوب للمرة القادمة</label><textarea id="nextRequired" placeholder="مثال: حفظ سورة الملك من الآية 1 إلى 10"></textarea></div><div class="actions"><button type="submit" class="btn gold big">'+(report?'حفظ التعديلات':'حفظ التقرير')+'</button><button type="button" class="btn secondary" data-close>إلغاء</button>'+(report?'':'<button type="button" class="btn secondary" id="clearDraftBtn">مسح المسودة</button>')+'</div></form></div>');
+  openModal('<div class="modal-head"><h2>'+tt+'</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="reportForm"><div class="form-grid"><div><label>اسم الطالب</label><input id="studentName" required list="stList" placeholder="مثال: محمد أحمد"><datalist id="stList"></datalist></div><div><label>اسم الشيخ</label><input id="sheikhName" required placeholder="مثال: الشيخ خالد"></div><div><label>التاريخ</label><input id="reportDate" type="date" required></div><div><label>الجزء</label><select id="juzSelect" required></select></div><div><label>رقم الصفحة</label><input id="pageNumber" type="number" min="1" max="604" placeholder="1 - 604"></div><div><label>الآية / الآيات</label><input id="ayahNumber" placeholder="مثال: 1-5 أو 255"></div><div><label>التقدير العام</label><select id="gradeSelect" required><option value="">— اختر التقدير —</option><option>ممتاز</option><option>جيد جداً</option><option>جيد</option><option>يحتاج تركيز</option></select></div></div><div class="surah-box" id="surahChipsBox" hidden><div class="surah-top"><label>السور المقروءة (اختياري)</label><div class="surah-quick"><button type="button" class="btn secondary small" id="wholeJuzBtn">الجزء كامل</button><button type="button" class="btn secondary small" id="allSurahsBtn">تحديد الكل</button></div></div><div class="surah-chips" id="surahChips"></div><div class="muted" id="surahHint" style="margin-top:6px"></div></div><div style="margin-bottom:12px"><label>سور أخرى / نطاق حر (اختياري)</label><input id="surahExtra" placeholder="مثال: من سورة الحج إلى النور، أو تسميع أول الجزء فقط"></div><label>جدول الأخطاء</label><div style="overflow-x:auto"><table id="errorsTable"><thead><tr><th>التصنيف</th><th>الموضع / الكلمة</th><th>العدد</th><th>ملاحظات</th><th>حذف</th></tr></thead><tbody></tbody></table></div><button type="button" id="addErrorRow" class="btn secondary small">+ إضافة خطأ</button><div style="margin-top:12px"><label>المطلوب للمرة القادمة</label><textarea id="nextRequired" placeholder="مثال: حفظ سورة الملك من الآية 1 إلى 10"></textarea></div><div class="actions"><button type="submit" class="btn gold big">'+(report?'حفظ التعديلات':'حفظ التقرير')+'</button><button type="button" class="btn secondary" data-close>إلغاء</button>'+(report?'':'<button type="button" class="btn secondary" id="clearDraftBtn">مسح المسودة</button>')+'</div></form></div>');
   modalEl.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
   $('reportDate').value=todayStr();
-  initJuz();updSurah();addErrorRow();
+  initJuz();addErrorRow();
   const names=[...new Set([...reports.map(r=>r.student),...plans.map(p=>p.student)].filter(Boolean))];
   $('stList').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');
   $('sheikhName').value=localStorage.getItem('lastSheikh')||'';
-  $('juzSelect').onchange=updSurah;
+  $('juzSelect').onchange=()=>{selectedSurahs.clear();buildSurahChips();saveDraft()};
   $('addErrorRow').onclick=()=>{addErrorRow();saveDraft()};
+  $('wholeJuzBtn').onclick=()=>{selectedSurahs.clear();$('surahExtra').value='';buildSurahChips();saveDraft()};
+  $('allSurahsBtn').onclick=()=>{const j=$('juzSelect').value;if(JUZ[j]){selectedSurahs=new Set(JUZ[j]);buildSurahChips();saveDraft()}};
   if(report){
     $('studentName').value=report.student||'';
     $('sheikhName').value=report.sheikh||'';
@@ -537,22 +586,45 @@ function openReportModal(report=null){
     $('ayahNumber').value=report.ayah_number||'';
     $('gradeSelect').value=report.grade||'';
     $('nextRequired').value=report.next_required||'';
-    if(report.juz){$('juzSelect').value=report.juz;updSurah();if(report.surah_name)$('surahSelect').value=report.surah_name}
-    else if(report.surah_juz&&report.surah_juz.includes(' - ')){
-      const p=report.surah_juz.split(' - ')[0].trim();
-      if(JUZ[p]){$('juzSelect').value=p;updSurah();const s=(report.surah_name||report.surah_juz.split('سورة ')[1]||'').trim();if(s)$('surahSelect').value=s}
+    let j=report.juz||'',s=(report.surah_name||'').trim(),extra='';
+    if(!JUZ[j]&&j!=='أكثر من جزء'){
+      if(report.surah_juz&&report.surah_juz.includes(' - ')){
+        const p=report.surah_juz.split(' - ')[0].trim();
+        if(JUZ[p]){j=p;if(!s)s=(report.surah_juz.split('سورة ')[1]||'').trim()}
+        else j='أكثر من جزء';
+      } else j='أكثر من جزء';
     }
+    $('juzSelect').value=j;
+    if(j&&j!=='أكثر من جزء'&&s&&s!=='الجزء كامل'){
+      s.split(/[،,]/).map(x=>x.trim().replace(/^سورة\s+/,'')).filter(Boolean).forEach(x=>{
+        if((JUZ[j]||[]).includes(x))selectedSurahs.add(x);else extra=(extra?extra+'، ':'')+x;
+      });
+    } else if(j==='أكثر من جزء'&&s&&s!=='الجزء كامل') extra=s;
+    $('surahExtra').value=extra;
+    buildSurahChips();
     fillErrors(report.errors||[]);
-  }else{
+  } else {
+    buildSurahChips();
     const d=loadDraft();if(d)applyDraft(d);
-    const cb=$('clearDraftBtn');if(cb)cb.onclick=()=>{clearDraft();$('reportForm').reset();$('reportDate').value=todayStr();updSurah();fillErrors([]);toast('تم مسح المسودة')};
+    const cb=$('clearDraftBtn');if(cb)cb.onclick=()=>{clearDraft();$('reportForm').reset();$('reportDate').value=todayStr();selectedSurahs.clear();$('surahExtra').value='';buildSurahChips();fillErrors([]);toast('تم مسح المسودة')};
   }
   bindDraft();
   $('reportForm').onsubmit=async ev=>{
     ev.preventDefault();
-    const student=$('studentName').value.trim(),sheikh=$('sheikhName').value.trim(),date=$('reportDate').value,juz=$('juzSelect').value,surah=$('surahSelect').value,grade=$('gradeSelect').value;
-    if(!student||!sheikh||!date||!juz||!surah||!grade){toast('املأ الحقول الأساسية: الطالب، الشيخ، التاريخ، الجزء، السورة، التقدير','error');return}
-    const payload={student,sheikh,date,juz,surah_name:surah,surah_juz:juz+' - سورة '+surah,page_number:$('pageNumber').value?Number($('pageNumber').value):null,ayah_number:$('ayahNumber').value.trim()||null,grade,next_required:$('nextRequired').value.trim(),errors:collectErrors()};
+    const student=$('studentName').value.trim(),sheikh=$('sheikhName').value.trim(),date=$('reportDate').value,juz=$('juzSelect').value,grade=$('gradeSelect').value,extra=$('surahExtra').value.trim();
+    if(!student||!sheikh||!date||!juz||!grade){toast('املأ الحقول الأساسية: الطالب، الشيخ، التاريخ، الجزء، التقدير','error');return}
+    let surahText='';
+    if(juz==='أكثر من جزء'){
+      if(!extra){toast('اكتب السور أو النطاق في خانة سور أخرى / نطاق حر','error');return}
+      surahText=extra;
+    } else {
+      const arr=[...selectedSurahs];
+      if(arr.length&&extra)surahText=arr.join('، ')+'، '+extra;
+      else if(arr.length)surahText=arr.join('، ');
+      else if(extra)surahText=extra;
+      else surahText='الجزء كامل';
+    }
+    const payload={student,sheikh,date,juz,surah_name:surahText,surah_juz:juz+' - '+surahText,page_number:$('pageNumber').value?Number($('pageNumber').value):null,ayah_number:$('ayahNumber').value.trim()||null,grade,next_required:$('nextRequired').value.trim(),errors:collectErrors()};
     try{
       let error;
       if(editingId){
@@ -573,7 +645,7 @@ function printReport(id){
   const r=reports.find(x=>String(x.id)===String(id));if(!r)return;
   const errs=r.errors||[];
   const rows=errs.length?errs.map(e=>'<tr><td>'+esc(e.category)+'</td><td>'+esc(e.place||'—')+'</td><td>'+esc(e.count)+'</td><td>'+esc(e.notes||'—')+'</td></tr>').join(''):'<tr><td colspan="4">لا توجد أخطاء</td></tr>';
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير - '+esc(r.student)+'</title><style>body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111}.h{background:#0b1f3a;color:#fff;padding:18px;border-bottom:6px solid #c9a227;border-radius:12px 12px 0 0}h1{margin:0;font-size:22px}.s{color:#e6c45c;margin:4px 0 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b1f3a;color:#fff}.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.g{color:#8a6a00;font-weight:bold}</style></head><body><div class="h"><h1>تقرير تسميع القرآن الكريم</h1><p class="s">نور التسميع</p></div><div class="b"><p><b>الطالب:</b> '+esc(r.student)+'</p><p><b>الشيخ:</b> '+esc(r.sheikh)+'</p><p><b>التاريخ:</b> '+esc(r.date)+'</p><p><b>الجزء:</b> '+esc(r.juz||'—')+'</p><p><b>السورة:</b> '+esc(r.surah_name||'—')+'</p><p><b>الصفحة:</b> '+esc(r.page_number||'—')+'</p><p><b>الآية:</b> '+esc(r.ayah_number||'—')+'</p><p><b>التقدير:</b> '+esc(r.grade||'—')+'</p></div><table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rows+'</tbody></table><div class="b"><p class="g">المطلوب للمرة القادمة</p><p>'+esc(r.next_required||'—')+'</p></div></body></html>';
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير - '+esc(r.student)+'</title><style>body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111}.h{background:#0b1f3a;color:#fff;padding:18px;border-bottom:6px solid #c9a227;border-radius:12px 12px 0 0}h1{margin:0;font-size:22px}.s{color:#e6c45c;margin:4px 0 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b1f3a;color:#fff}.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.g{color:#8a6a00;font-weight:bold}</style></head><body><div class="h"><h1>تقرير تسميع القرآن الكريم</h1><p class="s">نور التسميع</p></div><div class="b"><p><b>الطالب:</b> '+esc(r.student)+'</p><p><b>الشيخ:</b> '+esc(r.sheikh)+'</p><p><b>التاريخ:</b> '+esc(r.date)+'</p><p><b>الجزء:</b> '+esc(r.juz||'—')+'</p><p><b>السورة / النطاق:</b> '+esc(formatSurahText(r))+'</p><p><b>الصفحة:</b> '+esc(r.page_number||'—')+'</p><p><b>الآية:</b> '+esc(r.ayah_number||'—')+'</p><p><b>التقدير:</b> '+esc(r.grade||'—')+'</p></div><table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rows+'</tbody></table><div class="b"><p class="g">المطلوب للمرة القادمة</p><p>'+esc(r.next_required||'—')+'</p></div></body></html>';
   const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة لطباعة PDF','error');return}
   w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{w.focus();w.print()},300);
 }
@@ -584,7 +656,7 @@ function sendWA(id){
   modalEl.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
   $('waGo').onclick=()=>{
     const ph=$('waPhone').value.replace(/\D/g,'');
-    const lines=['تقرير تسميع القرآن','الطالب: '+r.student,'الشيخ: '+r.sheikh,'التاريخ: '+r.date,'الجزء: '+(r.juz||'—'),'السورة: '+(r.surah_name||'—'),'الصفحة: '+(r.page_number||'—'),'الآية: '+(r.ayah_number||'—'),'التقدير: '+(r.grade||'—'),'— الأخطاء —'];
+    const lines=['تقرير تسميع القرآن','الطالب: '+r.student,'الشيخ: '+r.sheikh,'التاريخ: '+r.date,'الجزء: '+(r.juz||'—'),'السورة/النطاق: '+formatSurahText(r),'الصفحة: '+(r.page_number||'—'),'الآية: '+(r.ayah_number||'—'),'التقدير: '+(r.grade||'—'),'— الأخطاء —'];
     (r.errors||[]).forEach(e=>lines.push('• '+e.category+': '+(e.place||'—')+' | العدد: '+(e.count||0)+(e.notes?' | '+e.notes:'')));
     if(!(r.errors||[]).length)lines.push('لا توجد أخطاء مسجلة');
     lines.push('المطلوب للمرة القادمة: '+(r.next_required||'—'));
