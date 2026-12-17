@@ -5,39 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>إنشاء أيقونات التطبيق</title>
 <style>
-  body{font-family:Tahoma,Arial,sans-serif;background:#0b1f3a;color:#fff;padding:24px;text-align:center;margin:0}
+  body{font-family:Tahoma,Arial,sans-serif;background:#0b1f3a;color:#fff;padding:20px;text-align:center;margin:0}
   h1{color:#e6c45c;font-size:20px}
-  canvas{width:120px;height:120px;border-radius:24px;margin:8px;border:2px solid #c9a227;vertical-align:middle}
+  .img-wrap{margin:14px auto;background:#12325c;padding:12px;border-radius:16px;max-width:340px}
+  .img-wrap img{display:block;margin:0 auto;border-radius:24px;border:2px solid #c9a227;width:150px;height:150px}
+  .lbl{font-weight:800;color:#e6c45c;margin-bottom:8px}
+  .hint{font-size:13px;color:#cbd5e1;margin-top:6px}
   button{background:#c9a227;color:#0b1f3a;border:0;border-radius:12px;padding:12px 16px;font-weight:800;font-size:15px;margin:6px;font-family:inherit;cursor:pointer}
   .note{background:#12325c;border-radius:12px;padding:12px;font-size:14px;line-height:1.8;margin-top:16px;text-align:right}
 </style>
 </head>
 <body>
 <h1>أيقونات تطبيق متابعة التسميع</h1>
-<p>اضغط الزرين لتحميل الصورتين، ثم ارفعهما لمستودعك.</p>
+<p>اضغط مطولاً على كل صورة واختر "تنزيل الصورة / حفظ الصورة".</p>
 
-<div>
-  <canvas id="c192" width="192" height="192"></canvas>
-  <canvas id="c512" width="512" height="512"></canvas>
+<div class="img-wrap">
+  <div class="lbl">icon-192.png</div>
+  <img id="img192" alt="icon-192">
+  <div class="hint">اضغط مطولاً على الصورة ← تنزيل الصورة</div>
+  <button onclick="saveImg('img192','icon-192.png')">أو اضغط هنا للتحميل</button>
 </div>
 
-<div>
-  <button onclick="make(192)">تحميل icon-192.png</button>
-  <button onclick="make(512)">تحميل icon-512.png</button>
+<div class="img-wrap">
+  <div class="lbl">icon-512.png</div>
+  <img id="img512" alt="icon-512">
+  <div class="hint">اضغط مطولاً على الصورة ← تنزيل الصورة</div>
+  <button onclick="saveImg('img512','icon-512.png')">أو اضغط هنا للتحميل</button>
 </div>
 
 <div class="note">
-<b>بعد التحميل:</b><br>
-1. روح لصفحة المستودع على GitHub.<br>
-2. اضغط <b>Add file → Upload files</b>.<br>
-3. اختر الصورتين من مجلد التنزيلات (Downloads).<br>
-4. اضغط <b>Commit changes</b>.
+<b>مهم:</b><br>
+1. لازم تفتح الرابط: <b>https://o5a6eeb.github.io/quran_reports/make-icons.html</b><br>
+2. إذا ما ظهرت الصورتين، انتظر دقيقة وحدّث الصفحة.<br>
+3. بعد الحفظ تأكد أن اسم الملف بالضبط: <b>icon-192.png</b> و <b>icon-512.png</b>.<br>
+4. ارفعهم للمستودع: <b>Add file → Upload files → Commit</b>.
 </div>
 
 <script>
 function draw(size){
-  const c = document.getElementById('c' + size);
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
   const ctx = c.getContext('2d');
+
   ctx.fillStyle = '#0b1f3a';
   ctx.fillRect(0,0,size,size);
 
@@ -45,6 +54,7 @@ function draw(size){
   const g = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, r*0.1, cx, cy, r);
   g.addColorStop(0, '#f1d77a');
   g.addColorStop(1, '#c9a227');
+
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI*2);
   ctx.fillStyle = g;
@@ -59,30 +69,21 @@ function draw(size){
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('ق', cx, cy + size*0.02);
-}
-draw(192);
-draw(512);
 
-function make(size){
-  const c = document.getElementById('c' + size);
-  if (c.toBlob) {
-    c.toBlob(blob => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'icon-' + size + '.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    }, 'image/png');
-  } else {
-    const a = document.createElement('a');
-    a.href = c.toDataURL('image/png');
-    a.download = 'icon-' + size + '.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
+  return c.toDataURL('image/png');
+}
+
+document.getElementById('img192').src = draw(192);
+document.getElementById('img512').src = draw(512);
+
+function saveImg(id, filename){
+  const img = document.getElementById(id);
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 </script>
 </body>
