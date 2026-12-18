@@ -1,6 +1,6 @@
 {
   "name": "تقارير التسميع",
-  "short_name": "تقارير التسميع",
+  "short_name": "التسميع",
   "description": "تقارير تسميع القرآن الكريم ومتابعة تقدم الطلاب",
   "lang": "ar",
   "dir": "rtl",
@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1f3a",
-  "theme_color": "#0b1f3a",
+  "background_color": "#06161d",
+  "theme_color": "#0b4d5c",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
