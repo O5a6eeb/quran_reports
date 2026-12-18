@@ -1181,7 +1181,15 @@ $('planForm').onsubmit=async e=>{
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
+(function(){
+  var OLD='نور التسميع', NEW='تقارير التسميع';
+  document.title=document.title.split(OLD).join(NEW);
+  var m=document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if(m) m.setAttribute('content', m.getAttribute('content').split(OLD).join(NEW));
+  var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false), n, list=[];
+  while(n=w.nextNode()){ if(n.nodeValue.indexOf(OLD)!==-1) list.push(n); }
+  list.forEach(function(x){ x.nodeValue=x.nodeValue.split(OLD).join(NEW); });
+})();
 </script>
 </body>
 </html>
