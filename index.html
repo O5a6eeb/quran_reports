@@ -225,11 +225,8 @@ th{background:var(--teal1);color:#fff;font-weight:800}
     <div class="field"><label>كلمة السر</label><input id="loginPass" type="password" autocomplete="off" placeholder="مثال: 100100"></div>
     <button type="button" class="login-btn" id="loginBtn">تسجيل الدخول</button>
     <p class="hint">كلمة سر الطالب = الكود مرتين (مثال: الكود 211 ← 211211)</p>
-  <div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)">
-  <span style="font-size:12px;color:#8fb0ba">معلم جديد؟</span>
-  <button type="button" id="btnNewTeacher" style="background:transparent;border:0;color:#f5b942;font-weight:800;font-size:13px;cursor:pointer;padding:4px 8px;text-decoration:underline">إنشاء حساب</button>
-</div>
-  <div class="welcome-footer">جميع الحقوق محفوظة © 2026 — منصة <b>الأستاذ عمر أحمد الخطيب</b><br>متابعة تقارير تسميع القرآن الكريم</div>
+  </div>
+  <div class="welcome-footer">جميع الحقوق محفوظة © 2026 — منصة <b>تقارير التسميع</b><br>متابعة تقارير تسميع القرآن الكريم</div>
 </div>
 
 <!-- الهيدر -->
@@ -689,6 +686,7 @@ function renderAll(){
   if(!session)return;
   updateHeader();
   if(session.role==='teacher'){
+    fillPlanStudents();
     renderRings();renderOverview();renderStudents();renderTeacherReports();renderPlans();renderTeacherStats();updateNav();
   }else{
     renderStudent();
@@ -703,7 +701,6 @@ function theme(t){
   if(session)renderAll();
 }
 
-/* ===== الدخول والخروج ===== */
 function showWelcome(){
   $('welcomeScreen').hidden=false;
   $('appHeader').hidden=true;
@@ -748,7 +745,6 @@ async function doLogin(){
   enterApp();
 }
 
-/* ===== إضافة/تعديل تقرير ===== */
 function editReport(id){const r=myReports().find(x=>String(x.id)===String(id));if(r)openReportModal(r)}
 function openReportModal(report=null){
   if(!report&&!myStudents().length){toast('أضف طلابك أولاً من تبويب الطلاب','error');setTab('students');return}
@@ -827,7 +823,6 @@ function openReportModal(report=null){
   };
 }
 
-/* ===== حذف / PDF / واتساب ===== */
 async function delReport(id){if(!await confirmModal('حذف التقرير','هل تريد حذف هذا التقرير نهائياً؟'))return;try{const{error}=await db.from('reports').delete().eq('id',id);if(error)throw error;toast('تم الحذف');await refresh()}catch(e){toast('خطأ: '+e.message,'error')}}
 
 function printReport(id){
@@ -854,7 +849,6 @@ function sendWA(id){
   };
 }
 
-/* ===== إدارة الطلاب ===== */
 function openStudentModal(stu=null){
   editingStudentId=stu?String(stu.id):null;
   const tt=stu?'تعديل طالب':'إضافة طالب';
@@ -886,7 +880,13 @@ async function delStudent(id){
   try{const{error}=await db.from('accounts').delete().eq('id',id);if(error)throw error;toast('تم حذف الطالب');await refresh()}catch(e){toast('خطأ: '+e.message,'error')}
 }
 
-/* ===== الأحداث ===== */
+function fillPlanStudents(){
+  const sel=$('planStudent');if(!sel)return;
+  const cur=sel.value;
+  const list=myStudents();
+  sel.innerHTML='<option value="">— اختر الطالب —</option>'+list.map(s=>'<option value="'+esc(s.code)+'"'+(String(s.code)===cur?' selected':'')+'>'+esc(s.name)+' ('+esc(s.code)+')</option>').join('');
+}
+
 $('loginTabTeacher').onclick=()=>{loginRole='teacher';$('loginTabTeacher').classList.add('active');$('loginTabStudent').classList.remove('active')};
 $('loginTabStudent').onclick=()=>{loginRole='student';$('loginTabStudent').classList.add('active');$('loginTabTeacher').classList.remove('active')};
 $('loginBtn').onclick=doLogin;
@@ -916,19 +916,6 @@ $('planForm').onsubmit=async e=>{
   }catch(err){toast('خطأ: '+err.message,'error')}
 };
 
-function fillPlanStudents(){
-  const sel=$('planStudent');if(!sel)return;
-  const cur=sel.value;
-  const list=myStudents();
-  sel.innerHTML='<option value="">— اختر الطالب —</option>'+list.map(s=>'<option value="'+esc(s.code)+'"'+(String(s.code)===cur?' selected':'')+'>'+esc(s.name)+' ('+esc(s.code)+')</option>').join('');
-}
-
-const _renderAll=renderAll;
-renderAll=function(){
-  fillPlanStudents();
-  _renderAll();
-};
-
 (async function init(){
   const t=localStorage.getItem('noorTheme')||'dark';
   document.documentElement.setAttribute('data-theme',t);
@@ -945,75 +932,6 @@ renderAll=function(){
 </script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
-<script>
-function openRegisterTeacherModal(){
-  openModal(
-    '<div class="modal-head"><h2>إنشاء حساب معلم</h2><button class="icon-btn" data-close>✕</button></div>' +
-    '<div class="modal-body">' +
-      '<form id="regTeacherForm">' +
-        '<div class="form-grid">' +
-          '<div><label>الاسم الكامل</label><input id="regName" required placeholder="مثال: الشيخ أحمد"></div>' +
-          '<div><label>الكود (اتركه فارغاً للتوليد التلقائي)</label><input id="regCode" inputmode="numeric" placeholder="مثال: 500"></div>' +
-          '<div><label>كلمة السر (اتركها فارغة = الكود مرتين)</label><input id="regPass" placeholder="اختياري"></div>' +
-        '</div>' +
-        '<p class="muted" style="margin-top:-6px">مهم: احفظ الكود وكلمة السر بعد الإنشاء — لا يوجد استرجاع ذاتي.</p>' +
-        '<div class="actions"><button type="submit" class="btn gold big">إنشاء الحساب</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>' +
-      '</form>' +
-    '</div>',
-    'confirm'
-  );
-  modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
-  document.getElementById('regTeacherForm').onsubmit = async function(ev){
-    ev.preventDefault();
-    var name = document.getElementById('regName').value.trim();
-    var code = document.getElementById('regCode').value.trim();
-    var pass = document.getElementById('regPass').value.trim();
-    if (!name) { toast('أدخل الاسم', 'error'); return; }
-    if (!loaded) await refresh(true);
-    if (!code) {
-      var taken = new Set(accounts.map(function(a){ return String(a.code); }));
-      var numeric = accounts.map(function(a){ return parseInt(a.code); }).filter(function(n){ return !isNaN(n) && n >= 100; });
-      var maxNum = numeric.length ? Math.max.apply(null, numeric) : 499;
-      var candidate = Math.max(500, maxNum + 1);
-      while (taken.has(String(candidate))) candidate++;
-      code = String(candidate);
-    }
-    if (accounts.some(function(a){ return String(a.code) === String(code); })) {
-      toast('هذا الكود مستخدم، جرّب كوداً آخر', 'error'); return;
-    }
-    if (!pass) pass = code + code;
-    try {
-      var res = await db.from('accounts').insert([{ role: 'teacher', code: code, password: pass, name: name, active: true }]);
-      if (res.error) throw res.error;
-      closeModal();
-      openModal(
-        '<div class="modal-head"><h2>تم إنشاء الحساب</h2><button class="icon-btn" data-close>✕</button></div>' +
-        '<div class="modal-body">' +
-          '<p style="font-size:15px;margin:0 0 12px">احفظ هذه البيانات جيداً:</p>' +
-          '<div class="stu-card" style="background:var(--card)"><div class="stu-info">' +
-            '<div style="font-size:14px;margin-bottom:6px"><b>الاسم:</b> ' + esc(name) + '</div>' +
-            '<div style="font-size:14px;margin-bottom:6px"><b>الكود:</b> <span class="pw-pill">' + esc(code) + '</span></div>' +
-            '<div style="font-size:14px"><b>كلمة السر:</b> <span class="pw-pill">' + esc(pass) + '</span></div>' +
-          '</div></div>' +
-          '<p class="muted" style="margin-top:12px">من الآن يمكنك الدخول من شاشة الترحيب بتبويب «معلم» بهذه البيانات.</p>' +
-          '<div class="actions"><button type="button" class="btn gold" id="doneReg" data-close>تم</button></div>' +
-        '</div>',
-        'confirm'
-      );
-      modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
-      document.getElementById('doneReg').onclick = function(){
-        closeModal();
-        document.getElementById('loginTabTeacher').click();
-        document.getElementById('loginCode').value = code;
-        document.getElementById('loginPass').value = pass;
-      };
-      await refresh(true);
-    } catch (e) {
-      toast('خطأ: ' + e.message, 'error');
-    }
-  };
-}
-document.getElementById('btnNewTeacher').onclick = openRegisterTeacherModal;
 </script>
 </body>
 </html>
