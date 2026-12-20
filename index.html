@@ -686,7 +686,6 @@ function renderAll(){
   if(!session)return;
   updateHeader();
   if(session.role==='teacher'){
-    fillPlanStudents();
     renderRings();renderOverview();renderStudents();renderTeacherReports();renderPlans();renderTeacherStats();updateNav();
   }else{
     renderStudent();
@@ -701,6 +700,7 @@ function theme(t){
   if(session)renderAll();
 }
 
+/* ===== الدخول والخروج ===== */
 function showWelcome(){
   $('welcomeScreen').hidden=false;
   $('appHeader').hidden=true;
@@ -745,6 +745,7 @@ async function doLogin(){
   enterApp();
 }
 
+/* ===== إضافة/تعديل تقرير ===== */
 function editReport(id){const r=myReports().find(x=>String(x.id)===String(id));if(r)openReportModal(r)}
 function openReportModal(report=null){
   if(!report&&!myStudents().length){toast('أضف طلابك أولاً من تبويب الطلاب','error');setTab('students');return}
@@ -823,6 +824,7 @@ function openReportModal(report=null){
   };
 }
 
+/* ===== حذف / PDF / واتساب ===== */
 async function delReport(id){if(!await confirmModal('حذف التقرير','هل تريد حذف هذا التقرير نهائياً؟'))return;try{const{error}=await db.from('reports').delete().eq('id',id);if(error)throw error;toast('تم الحذف');await refresh()}catch(e){toast('خطأ: '+e.message,'error')}}
 
 function printReport(id){
@@ -849,6 +851,7 @@ function sendWA(id){
   };
 }
 
+/* ===== إدارة الطلاب ===== */
 function openStudentModal(stu=null){
   editingStudentId=stu?String(stu.id):null;
   const tt=stu?'تعديل طالب':'إضافة طالب';
@@ -880,13 +883,7 @@ async function delStudent(id){
   try{const{error}=await db.from('accounts').delete().eq('id',id);if(error)throw error;toast('تم حذف الطالب');await refresh()}catch(e){toast('خطأ: '+e.message,'error')}
 }
 
-function fillPlanStudents(){
-  const sel=$('planStudent');if(!sel)return;
-  const cur=sel.value;
-  const list=myStudents();
-  sel.innerHTML='<option value="">— اختر الطالب —</option>'+list.map(s=>'<option value="'+esc(s.code)+'"'+(String(s.code)===cur?' selected':'')+'>'+esc(s.name)+' ('+esc(s.code)+')</option>').join('');
-}
-
+/* ===== الأحداث ===== */
 $('loginTabTeacher').onclick=()=>{loginRole='teacher';$('loginTabTeacher').classList.add('active');$('loginTabStudent').classList.remove('active')};
 $('loginTabStudent').onclick=()=>{loginRole='student';$('loginTabStudent').classList.add('active');$('loginTabTeacher').classList.remove('active')};
 $('loginBtn').onclick=doLogin;
@@ -914,6 +911,19 @@ $('planForm').onsubmit=async e=>{
     const{error}=await db.from('plans').insert([{student:stu.name,student_code:String(stu.code),teacher_code:session.code,sheikh:session.name,title:ti,details:$('planDetails').value.trim()||null,due_date:$('planDueDate').value||null,status:$('planStatus').value}]);
     if(error)throw error;$('planForm').reset();toast('تم إضافة المقرر');await refresh();
   }catch(err){toast('خطأ: '+err.message,'error')}
+};
+
+function fillPlanStudents(){
+  const sel=$('planStudent');if(!sel)return;
+  const cur=sel.value;
+  const list=myStudents();
+  sel.innerHTML='<option value="">— اختر الطالب —</option>'+list.map(s=>'<option value="'+esc(s.code)+'"'+(String(s.code)===cur?' selected':'')+'>'+esc(s.name)+' ('+esc(s.code)+')</option>').join('');
+}
+
+const _renderAll=renderAll;
+renderAll=function(){
+  fillPlanStudents();
+  _renderAll();
 };
 
 (async function init(){
