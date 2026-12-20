@@ -1008,5 +1008,71 @@ $('planForm').onsubmit=async e=>{
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
 </script>
+  <script>
+(function(){
+  var logoutBtn = document.getElementById('pmLogout');
+  if (logoutBtn && logoutBtn.parentNode) {
+    var btn = document.createElement('button');
+    btn.className = 'pm-item';
+    btn.id = 'pmChangePass';
+    btn.textContent = 'تغيير كلمة السر';
+    var sep = document.createElement('div');
+    sep.className = 'pm-sep';
+    logoutBtn.parentNode.insertBefore(sep, logoutBtn);
+    logoutBtn.parentNode.insertBefore(btn, logoutBtn);
+  }
+
+  window.openChangePasswordModal = function(){
+    if (typeof session === 'undefined' || !session) return;
+    var acc = accounts.find(function(a){ return String(a.id) === String(session.id); });
+    if (!acc) { toast('الحساب غير موجود', 'error'); return; }
+    openModal(
+      '<div class="modal-head"><h2>تغيير كلمة السر</h2><button class="icon-btn" data-close>✕</button></div>' +
+      '<div class="modal-body">' +
+        '<form id="changePassForm">' +
+          '<div class="form-grid">' +
+            '<div><label>كلمة السر الحالية</label><input id="cpOld" type="password" required autocomplete="current-password" placeholder="أدخل الحالية"></div>' +
+            '<div><label>كلمة السر الجديدة</label><input id="cpNew" type="password" required minlength="4" autocomplete="new-password" placeholder="4 أحرف/أرقام على الأقل"></div>' +
+            '<div><label>تأكيد كلمة السر الجديدة</label><input id="cpConfirm" type="password" required minlength="4" autocomplete="new-password" placeholder="أعد كتابة الجديدة"></div>' +
+          '</div>' +
+          '<p class="muted" style="margin-top:-6px">سيتم تغيير كلمة السر لحسابك الحالي فقط.</p>' +
+          '<div class="actions"><button type="submit" class="btn gold big">حفظ كلمة السر</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>' +
+        '</form>' +
+      '</div>'
+    );
+    modalEl.querySelectorAll('[data-close]').forEach(function(b){ b.onclick = closeModal; });
+    document.getElementById('changePassForm').onsubmit = async function(ev){
+      ev.preventDefault();
+      var oldP = document.getElementById('cpOld').value;
+      var newP = document.getElementById('cpNew').value;
+      var confirmP = document.getElementById('cpConfirm').value;
+      if (newP.length < 4) { toast('كلمة السر الجديدة قصيرة (4 على الأقل)', 'error'); return; }
+      if (newP !== confirmP) { toast('كلمتا السر الجديدتان غير متطابقتين', 'error'); return; }
+      if (newP === oldP) { toast('اختر كلمة سر مختلفة عن الحالية', 'error'); return; }
+      try {
+        var r1 = await db.from('accounts').select('password').eq('id', acc.id).single();
+        if (r1.error) throw r1.error;
+        if (oldP !== String(r1.data.password)) { toast('كلمة السر الحالية غير صحيحة', 'error'); return; }
+        var r2 = await db.from('accounts').update({ password: newP }).eq('id', acc.id);
+        if (r2.error) throw r2.error;
+        closeModal();
+        toast('تم تغيير كلمة السر بنجاح');
+        await refresh(true);
+      } catch (e) {
+        toast('خطأ: ' + e.message, 'error');
+      }
+    };
+  };
+
+  var btn = document.getElementById('pmChangePass');
+  if (btn) {
+    btn.onclick = function(){
+      var pm = document.getElementById('profileMenu');
+      if (pm) pm.hidden = true;
+      window.openChangePasswordModal();
+    };
+  }
+})();
+  </script>
 </body>
 </html>
