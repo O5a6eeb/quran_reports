@@ -188,6 +188,18 @@ th{background:var(--teal1);color:#fff;font-weight:800}
 .stu-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted);align-items:center}
 .pw-pill{background:rgba(245,185,66,.12);border:1px solid rgba(245,185,66,.3);color:var(--gold2);border-radius:8px;padding:2px 8px;font-weight:800;font-family:monospace;direction:ltr;display:inline-block}
 .stu-actions{display:flex;gap:6px;flex-wrap:wrap}
+.att-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--card2)}
+.att-name{font-weight:800;font-size:14px}
+.att-btns{display:flex;gap:6px;flex-wrap:wrap}
+.att-btn{border:1px solid var(--border);background:var(--card);color:var(--text);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.att-btn.on-present{background:#14532d;color:#bbf7d0;border-color:#166534}
+.att-btn.on-late{background:#78350f;color:#fde68a;border-color:#92400e}
+.att-btn.on-absent{background:#7f1d1d;color:#fecaca;border-color:#991b1b}
+.att-btn.on-excused{background:#0c4a6e;color:#bae6fd;border-color:#075985}
+[data-theme=light] .att-btn.on-present{background:#dcfce7;color:#166534;border-color:#86efac}
+[data-theme=light] .att-btn.on-late{background:#fef3c7;color:#92400e;border-color:#fde68a}
+[data-theme=light] .att-btn.on-absent{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+[data-theme=light] .att-btn.on-excused{background:#e0f2fe;color:#075985;border-color:#bae6fd}
 .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:620px;background:var(--card);border:1px solid var(--border);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);display:flex;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:900}
 .nav-btn{background:transparent;border:0;color:var(--muted);font-family:inherit;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;border-radius:12px;flex:1}
 .nav-btn svg{width:20px;height:20px}
@@ -278,6 +290,7 @@ th{background:var(--teal1);color:#fff;font-weight:800}
       <button class="tab-btn" data-tab="students">الطلاب</button>
       <button class="tab-btn" data-tab="reports">التقارير</button>
       <button class="tab-btn" data-tab="plans">المقررات</button>
+      <button class="tab-btn" data-tab="attendance">الحضور</button>
       <button class="tab-btn" data-tab="stats">الإحصائيات</button>
     </div>
     <div id="tab-home"><div id="overviewStats" class="stat-grid"></div></div>
@@ -322,6 +335,28 @@ th{background:var(--teal1);color:#fff;font-weight:800}
       </div>
       <div class="card"><h2>المقررات المضافة</h2><div id="teacherPlansList"></div></div>
     </div>
+    <div id="tab-attendance" hidden>
+      <div class="card">
+        <div class="section-head">
+          <h2>تسجيل الحضور</h2>
+          <button class="btn secondary" onclick="refresh()">تحديث</button>
+        </div>
+        <div class="form-grid">
+          <div><label>التاريخ</label><input id="attDate" type="date"></div>
+        </div>
+        <div class="actions" style="margin-bottom:10px">
+          <button class="btn gold small" id="attAllPresent">الكل حاضر</button>
+        </div>
+        <div id="attList"></div>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn gold big" id="attSave">حفظ الحضور</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>إحصائيات الحضور</h2>
+        <div id="attStats"></div>
+      </div>
+    </div>
     <div id="tab-stats" hidden>
       <div class="card">
         <div class="section-head">
@@ -348,6 +383,7 @@ th{background:var(--teal1);color:#fff;font-weight:800}
   <section id="studentView" hidden>
     <div id="studentRingsPanel"></div>
     <div id="studentSummary"></div>
+    <div id="studentAttendance"></div>
     <div id="studentChartsWrap" class="charts-grid" style="display:none">
       <div class="chart-box"><canvas id="studentErrorChart"></canvas></div>
       <div class="chart-box"><canvas id="studentProgressChart"></canvas></div>
@@ -410,13 +446,15 @@ sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
 moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>'
 };
 
-let accounts=[],reports=[],plans=[];
+let accounts=[],reports=[],plans=[],attendance=[];
 let session=null;
 let period='all';
 let activeTab='home';
 let editingId=null,draftTimer=null,selectedSurahs=new Set();
 let editingStudentId=null;
 let loginRole='teacher';
+let attLoadedDate=null;
+let attState={};
 const DRAFT_KEY='noorReportDraftV3';
 const SESSION_KEY='noorSession';
 const expanded=new Set(),charts={};
@@ -491,7 +529,6 @@ function buildSurahChips(){
   chips.querySelectorAll('.surah-chip').forEach(b=>b.onclick=()=>{const s=b.dataset.s;selectedSurahs.has(s)?selectedSurahs.delete(s):selectedSurahs.add(s);b.classList.toggle('active');saveDraft()});
 }
 
-/* ===== صفوف الأخطاء ===== */
 function addErrorRowTo(tbody,cats,data){
   const tr=document.createElement('tr');
   const options=cats.slice();
@@ -526,7 +563,6 @@ function collectErrorsFrom(tbody){
   }).filter(e=>e.place||e.count||e.notes);
 }
 
-/* ===== المسودة ===== */
 function draftSection(prefix){
   const g=document.getElementById(prefix+'_grade');
   const n=document.getElementById(prefix+'_nextRequired');
@@ -568,7 +604,6 @@ function applyDraft(d){
 }
 function bindDraft(){const f=$('reportForm');if(!f)return;const schedule=()=>{clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,400)};f.addEventListener('input',schedule);f.addEventListener('change',schedule)}
 
-/* ===== تحميل البيانات ===== */
 const sk='<div class="sk-card"><div class="sk-line w30"></div><div class="sk-line w70"></div><div class="sk-line w50"></div></div>';
 function skeletons(){$('reportsList').innerHTML=sk+sk;$('studentsList').innerHTML=sk;$('overviewStats').innerHTML=sk}
 let isLoading=false,loaded=false;
@@ -576,13 +611,14 @@ async function refresh(silent){
   if(isLoading)return;isLoading=true;setLoading(true);
   if(!loaded&&!silent)skeletons();
   try{
-    const[a,b,c]=await Promise.all([
+    const[a,b,c,d4]=await Promise.all([
       db.from('accounts').select('*').order('created_at',{ascending:true}),
       db.from('reports').select('*').order('created_at',{ascending:false}),
-      db.from('plans').select('*').order('created_at',{ascending:false})
+      db.from('plans').select('*').order('created_at',{ascending:false}),
+      db.from('attendance').select('*').order('date',{ascending:false})
     ]);
     if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;
-    accounts=a.data||[];reports=b.data||[];plans=c.data||[];loaded=true;
+    accounts=a.data||[];reports=b.data||[];plans=c.data||[];attendance=d4.error?[]:(d4.data||[]);loaded=true;
   }catch(e){console.error(e);toast('خطأ في تحميل البيانات: '+e.message,'error')}
   finally{isLoading=false;setLoading(false);if(session)renderAll()}
 }
@@ -598,6 +634,85 @@ function myPlans(){
   return plans.filter(p=>p.student_code===session.code||(!p.student_code&&p.student===session.name));
 }
 function myStudents(){if(!session||session.role!=='teacher')return [];return accounts.filter(a=>a.role==='student'&&a.teacher_code===session.code)}
+function myAttendance(){
+  if(!session)return [];
+  if(session.role==='teacher')return attendance.filter(a=>a.teacher_code===session.code);
+  return attendance.filter(a=>String(a.student_code)===String(session.code));
+}
+function attForStudent(code){
+  const arr=myAttendance().filter(a=>String(a.student_code)===String(code));
+  let h=0,l=0,g=0,e=0;
+  arr.forEach(a=>{if(a.status==='حاضر')h++;else if(a.status==='متأخر')l++;else if(a.status==='غائب')g++;else if(a.status==='مستأذن')e++});
+  const base=h+l+g;
+  return {h,l,g,e,total:arr.length,pct:base?Math.round((h+l)/base*100):null};
+}
+
+function attClasses(st){
+  if(st==='حاضر')return 'on-present';
+  if(st==='متأخر')return 'on-late';
+  if(st==='غائب')return 'on-absent';
+  if(st==='مستأذن')return 'on-excused';
+  return '';
+}
+function loadAttDay(force){
+  const d=$('attDate')?$('attDate').value:todayStr();
+  if(!force&&attLoadedDate===d)return;
+  attLoadedDate=d;attState={};
+  myAttendance().filter(a=>a.date===d).forEach(a=>{attState[String(a.student_code)]=a.status});
+}
+function renderAttendanceTab(){
+  if(!session||session.role!=='teacher')return;
+  const dEl=$('attDate');if(!dEl)return;
+  if(!dEl.value)dEl.value=todayStr();
+  loadAttDay(false);
+  const students=myStudents();
+  const listEl=$('attList');
+  if(!students.length){
+    listEl.innerHTML='<p class="empty">لا يوجد طلاب بعد. أضفهم من تبويب «الطلاب».</p>';
+  }else{
+    listEl.innerHTML=students.map(s=>{
+      const code=String(s.code);
+      const cur=attState[code]||'';
+      const mk=st=>'<button type="button" class="att-btn '+(cur===st?attClasses(st):'')+'" data-att-code="'+esc(code)+'" data-att-st="'+esc(st)+'">'+st+'</button>';
+      return '<div class="att-row"><div class="att-name">'+esc(s.name)+'</div><div class="att-btns">'+mk('حاضر')+mk('متأخر')+mk('غائب')+mk('مستأذن')+'</div></div>';
+    }).join('');
+    listEl.querySelectorAll('[data-att-code]').forEach(b=>{
+      b.onclick=()=>{attState[b.dataset.attCode]=b.dataset.attSt;renderAttendanceTab()};
+    });
+  }
+  const stEl=$('attStats');
+  if(!students.length){stEl.innerHTML='';return}
+  stEl.innerHTML=students.map(s=>{
+    const st=attForStudent(s.code);
+    const pctTxt=st.pct===null?'—':st.pct+'%';
+    return '<div class="stu-card"><div class="stu-info"><b>'+esc(s.name)+'</b><div class="stu-meta"><span>حاضر: '+st.h+'</span><span>متأخر: '+st.l+'</span><span>غائب: '+st.g+'</span><span>مستأذن: '+st.e+'</span><span>نسبة الحضور: <span class="pw-pill">'+pctTxt+'</span></span></div></div></div>';
+  }).join('');
+}
+async function saveAttendance(){
+  const d=$('attDate').value;
+  if(!d){toast('اختر التاريخ','error');return}
+  const students=myStudents();
+  const rows=[];
+  students.forEach(s=>{
+    const st=attState[String(s.code)];
+    if(!st)return;
+    rows.push({date:d,student:s.name,student_code:String(s.code),teacher_code:session.code,status:st,note:null});
+  });
+  if(!rows.length){toast('حدد حضور طالب واحد على الأقل','error');return}
+  try{
+    const del=await db.from('attendance').delete().eq('teacher_code',session.code).eq('date',d);
+    if(del.error)throw del.error;
+    const ins=await db.from('attendance').insert(rows);
+    if(ins.error)throw ins.error;
+    attLoadedDate=null;
+    toast('تم حفظ الحضور');
+    await refresh();
+  }catch(e){toast('خطأ: '+e.message,'error')}
+}
+function markAllPresent(){
+  myStudents().forEach(s=>{attState[String(s.code)]='حاضر'});
+  renderAttendanceTab();
+}
 
 const gCls=g=>g==='ممتاز'?'done':g==='جيد جداً'?'grade':g==='جيد'?'pending':'late';
 const stCls=s=>s==='منجز'?'done':s==='متأخر'?'late':'pending';
@@ -639,7 +754,9 @@ function renderStudents(){
   if(!list.length){el.innerHTML='<p class="empty">لا يوجد طلاب بعد. اضغط «إضافة طالب» لإضافة أول طالب.</p>';return}
   el.innerHTML=list.map(s=>{
     const cnt=reports.filter(r=>r.student_code===String(s.code)).length;
-    return '<div class="stu-card"><div class="stu-info"><b>'+esc(s.name)+'</b><div class="stu-meta"><span>الكود: <span class="pw-pill">'+esc(s.code)+'</span></span><span>كلمة السر: <span class="pw-pill">'+esc(s.password)+'</span></span><span>'+cnt+' تقرير</span></div></div><div class="stu-actions"><button class="btn secondary small" onclick="openStudentModalById(\''+s.id+'\')">تعديل</button><button class="btn danger small" onclick="delStudent(\''+s.id+'\')">حذف</button></div></div>';
+    const att=attForStudent(s.code);
+    const attTxt=att.pct===null?'—':att.pct+'%';
+    return '<div class="stu-card"><div class="stu-info"><b>'+esc(s.name)+'</b><div class="stu-meta"><span>الكود: <span class="pw-pill">'+esc(s.code)+'</span></span><span>كلمة السر: <span class="pw-pill">'+esc(s.password)+'</span></span><span>'+cnt+' تقرير</span><span>حضور: '+attTxt+'</span></div></div><div class="stu-actions"><button class="btn secondary small" onclick="openStudentModalById(\''+s.id+'\')">تعديل</button><button class="btn danger small" onclick="delStudent(\''+s.id+'\')">حذف</button></div></div>';
   }).join('');
 }
 function renderPlans(){
@@ -672,7 +789,7 @@ function renderTeacherStats(){
   const ct=catTotals(list);
   const gr={'ممتاز':0,'جيد جداً':0,'جيد':0,'يحتاج تركيز':0};list.forEach(r=>{if(r.grade&&gr[r.grade]!==undefined)gr[r.grade]++});
   const high=list.length?Math.round((gr['ممتاز']+gr['جيد جداً'])/list.length*100):0;
-  let topCat='—';ct.labels.forEach((c,i)=>{if(ct.values[i]>0&&(topCat==='—'||ct.values[i]>ct.values[ct.labels.indexOf(topCat)]))topCat=c});
+  let topCat='—';let topVal=0;ct.labels.forEach((c,i)=>{if(ct.values[i]>topVal){topVal=ct.values[i];topCat=c}});
   const names=[...new Set(R.map(r=>r.student).filter(Boolean))];
   const week=new Set(R.filter(r=>new Date((r.date||'')+'T00:00:00').getTime()>=Date.now()-7*864e5).map(r=>r.student).filter(Boolean));
   const followPct=names.length?Math.round(week.size/names.length*100):0;
@@ -680,7 +797,7 @@ function renderTeacherStats(){
   const best={};list.forEach(r=>{const s=r.student;if(!s)return;best[s]=best[s]||{p:0,e:0};if(r.grade==='ممتاز')best[s].p+=2;else if(r.grade==='جيد جداً')best[s].p+=1;best[s].e+=(r.errors||[]).reduce((a,e)=>a+(Number(e.count)||0),0)});
   let bestName='—';Object.keys(best).forEach(n=>{if(bestName==='—'||best[n].p>best[bestName].p||(best[n].p===best[bestName].p&&best[n].e<best[bestName].e))bestName=n});
   const hi=$('statsHighlights');
-  hi.innerHTML=statCard(I.book,'جلسات الفترة',list.length)+statCard(I.alert,'أكثر خطأ تكراراً',topCat,topCat==='—'?'':'العدد: '+ct.values[ct.labels.indexOf(topCat)])+statCard(I.award,'أفضل طالب',bestName);
+  hi.innerHTML=statCard(I.book,'جلسات الفترة',list.length)+statCard(I.alert,'أكثر خطأ تكراراً',topCat,topCat==='—'?'':'العدد: '+topVal)+statCard(I.award,'أفضل طالب',bestName);
   animCounts(hi);
   const rings=$('statsRings');
   rings.innerHTML=ringCard(high,'التقديرات العالية',high+'%','var(--gold2)')+ringCard(followPct,'متابعة هذا الأسبوع',followPct+'%','var(--success)')+ringCard(planDone,'المقررات المنجزة',planDone+'%','var(--blue)');
@@ -698,11 +815,36 @@ function renderTeacherStats(){
   if(cs)charts.tSt=new Chart(cs,{type:'bar',data:{labels:ns,datasets:[{label:'أخطاء',data:ns.map(n=>byS[n]),backgroundColor:'#137d91',borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:'إجمالي الأخطاء لكل طالب'}},scales:{y:{beginAtZero:true}}}});
 }
 
+function renderStudentAttendance(){
+  const el=$('studentAttendance');
+  if(!el||!session)return;
+  const att=attForStudent(session.code);
+  const recs=myAttendance().filter(a=>String(a.student_code)===String(session.code)).slice(0,10);
+  const pctTxt=att.pct===null?'—':att.pct+'%';
+  let html='<div class="card"><h2>الحضور والغياب</h2>'+
+    '<div class="chips" style="gap:8px">'+
+    '<span class="badge done">حاضر: '+att.h+'</span>'+
+    '<span class="badge grade">متأخر: '+att.l+'</span>'+
+    '<span class="badge late">غائب: '+att.g+'</span>'+
+    '<span class="badge pending">مستأذن: '+att.e+'</span>'+
+    '<span class="badge">نسبة الحضور: '+pctTxt+'</span>'+
+    '</div>';
+  if(recs.length){
+    html+='<div style="margin-top:12px">'+recs.map(a=>{
+      const cls=a.status==='حاضر'?'done':a.status==='متأخر'?'grade':a.status==='غائب'?'late':'pending';
+      return '<div class="plan-card"><div class="plan-info"><strong>'+esc(a.date)+'</strong></div><span class="badge '+cls+'">'+esc(a.status)+'</span></div>';
+    }).join('')+'</div>';
+  }
+  html+='</div>';
+  el.innerHTML=html;
+}
+
 function renderStudent(){
   if(!session||session.role!=='student')return;
   const sum=$('studentSummary'),pl=$('studentPlans'),lr=$('studentReports'),cw=$('studentChartsWrap'),rp=$('studentRingsPanel');
   const list=myReports().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const myP=myPlans();
+  renderStudentAttendance();
   pl.innerHTML=myP.length?'<h2>مقرراتي</h2>'+myP.map(p=>'<div class="plan-card"><div class="plan-info"><strong>'+esc(p.title)+'</strong>'+(p.details?'<div class="muted">'+esc(p.details)+'</div>':'')+'<div class="muted">'+(p.due_date?'التسليم: '+esc(p.due_date):'')+'</div></div><span class="badge '+stCls(p.status)+'">'+esc(p.status||'قيد التنفيذ')+'</span></div>').join(''):'';
   if(!list.length){rp.innerHTML='';sum.innerHTML='<div class="card"><p class="empty">لا توجد تقارير لك بعد. عندما يسجّل المعلم تقريراً ستظهر هنا.</p></div>';lr.innerHTML='';cw.style.display='none';return}
   const ct=catTotals(list);
@@ -731,8 +873,9 @@ function renderStudent(){
 function setTab(t){
   activeTab=t;
   document.querySelectorAll('#teacherTabs .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
-  ['home','students','reports','plans','stats'].forEach(x=>{const el=$('tab-'+x);if(el)el.hidden=x!==t});
+  ['home','students','reports','plans','attendance','stats'].forEach(x=>{const el=$('tab-'+x);if(el)el.hidden=x!==t});
   if(t==='stats')requestAnimationFrame(renderTeacherStats);
+  if(t==='attendance')requestAnimationFrame(renderAttendanceTab);
   updateNav();
 }
 function updateNav(){
@@ -755,7 +898,7 @@ function renderAll(){
   updateHeader();
   if(session.role==='teacher'){
     fillPlanStudents();
-    renderRings();renderOverview();renderStudents();renderTeacherReports();renderPlans();renderTeacherStats();updateNav();
+    renderRings();renderOverview();renderStudents();renderTeacherReports();renderPlans();renderTeacherStats();renderAttendanceTab();updateNav();
   }else{
     renderStudent();
   }
@@ -813,7 +956,6 @@ async function doLogin(){
   enterApp();
 }
 
-/* ===== تغيير كلمة السر ===== */
 function openChangePasswordModal(){
   if(!session)return;
   const acc=accounts.find(a=>String(a.id)===String(session.id));
@@ -837,7 +979,6 @@ function openChangePasswordModal(){
   };
 }
 
-/* ===== إنشاء حساب معلم ===== */
 function openRegisterTeacherModal(){
   openModal('<div class="modal-head"><h2>إنشاء حساب معلم</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="regTeacherForm"><div class="form-grid"><div><label>الاسم الكامل</label><input id="regName" required placeholder="مثال: الشيخ أحمد"></div><div><label>الكود (اتركه فارغاً للتوليد التلقائي)</label><input id="regCode" inputmode="numeric" placeholder="مثال: 500"></div><div><label>كلمة السر (اتركها فارغة = الكود مرتين)</label><input id="regPass" placeholder="اختياري"></div></div><p class="muted" style="margin-top:-6px">مهم: احفظ الكود وكلمة السر بعد الإنشاء — لا يوجد استرجاع ذاتي.</p><div class="actions"><button type="submit" class="btn gold big">إنشاء الحساب</button><button type="button" class="btn secondary" data-close>إلغاء</button></div></form></div>','confirm');
   modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
@@ -875,7 +1016,6 @@ function openRegisterTeacherModal(){
   };
 }
 
-/* ===== إضافة / تعديل تقارير التسميع + الأداء التجويدي ===== */
 function buildSharedFields(report){
   const list=myStudents().slice();
   let curCode=report&&report.student_code?String(report.student_code):'';
@@ -946,33 +1086,19 @@ function openReportModal(report=null){
   selectedSurahs=new Set();
   const isEdit=!!report;
   const rType=report&&report.report_type==='tajweed'?'tajweed':'recitation';
-
   let body;
   if(isEdit){
     const cats=rType==='tajweed'?TAJ_CATS:REC_CATS;
-    body='<form id="reportForm">'+
-      buildSharedFields(report)+
-      buildSectionHTML('ed',rType==='tajweed'?'الأداء التجويدي':'تقرير التسميع',cats,report)+
-      '<div class="actions"><button type="submit" class="btn gold big">حفظ التعديلات</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>'+
-      '</form>';
+    body='<form id="reportForm">'+buildSharedFields(report)+buildSectionHTML('ed',rType==='tajweed'?'الأداء التجويدي':'تقرير التسميع',cats,report)+'<div class="actions"><button type="submit" class="btn gold big">حفظ التعديلات</button><button type="button" class="btn secondary" data-close>إلغاء</button></div></form>';
   } else {
-    body='<form id="reportForm">'+
-      '<p class="muted" style="margin-top:0">املأ البيانات المشتركة، ثم تقرير التسميع و/أو الأداء التجويدي. اترك القسم الفارغ إذا لم يوجد تقييم.</p>'+
-      buildSharedFields(null)+
-      '<hr style="border-color:var(--border);margin:16px 0">'+
-      buildSectionHTML('r1','تقرير التسميع',REC_CATS,null)+
-      buildSectionHTML('r2','تقرير الأداء التجويدي',TAJ_CATS,null)+
-      '<div class="actions"><button type="submit" class="btn gold big">حفظ التقارير</button><button type="button" class="btn secondary" data-close>إلغاء</button><button type="button" class="btn secondary" id="clearDraftBtn">مسح المسودة</button></div>'+
-      '</form>';
+    body='<form id="reportForm"><p class="muted" style="margin-top:0">املأ البيانات المشتركة، ثم تقرير التسميع و/أو الأداء التجويدي. اترك القسم الفارغ إذا لم يوجد تقييم.</p>'+buildSharedFields(null)+'<hr style="border-color:var(--border);margin:16px 0">'+buildSectionHTML('r1','تقرير التسميع',REC_CATS,null)+buildSectionHTML('r2','تقرير الأداء التجويدي',TAJ_CATS,null)+'<div class="actions"><button type="submit" class="btn gold big">حفظ التقارير</button><button type="button" class="btn secondary" data-close>إلغاء</button><button type="button" class="btn secondary" id="clearDraftBtn">مسح المسودة</button></div></form>';
   }
   openModal('<div class="modal-head"><h2>'+(isEdit?'تعديل التقرير':'إضافة تقارير')+'</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body">'+body+'</div>');
   modalEl.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
-
   initJuz();
   $('juzSelect').onchange=()=>{selectedSurahs.clear();buildSurahChips();saveDraft()};
   $('wholeJuzBtn').onclick=()=>{selectedSurahs.clear();$('surahExtra').value='';buildSurahChips();saveDraft()};
   $('allSurahsBtn').onclick=()=>{const j=$('juzSelect').value;if(JUZ[j]){selectedSurahs=new Set(JUZ[j]);buildSurahChips();saveDraft()}};
-
   if(isEdit){
     if(report.student_code)$('studentPick').value=String(report.student_code);
     $('sheikhName').value=report.sheikh||'';
@@ -1009,7 +1135,6 @@ function openReportModal(report=null){
     if(cb)cb.onclick=()=>{clearDraft();$('reportForm').reset();$('reportDate').value=todayStr();$('sheikhName').value=session?session.name:'';selectedSurahs.clear();$('surahExtra').value='';buildSurahChips();fillErrorsTo(document.querySelector('#r1_errorsTable tbody'),REC_CATS,null);fillErrorsTo(document.querySelector('#r2_errorsTable tbody'),TAJ_CATS,null);toast('تم مسح المسودة')};
   }
   bindDraft();
-
   $('reportForm').onsubmit=async ev=>{
     ev.preventDefault();
     const scode=$('studentPick').value;
@@ -1132,6 +1257,9 @@ $('navStats').onclick=()=>setTab('stats');
 $('filterStudent').oninput=renderTeacherReports;
 document.querySelectorAll('#teacherTabs .tab-btn').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 document.querySelectorAll('#periodFilter button').forEach(b=>b.onclick=()=>{period=b.dataset.period;document.querySelectorAll('#periodFilter button').forEach(x=>x.classList.toggle('active',x===b));renderTeacherStats()});
+$('attDate').onchange=()=>{attLoadedDate=null;loadAttDay(true);renderAttendanceTab()};
+$('attSave').onclick=saveAttendance;
+$('attAllPresent').onclick=markAllPresent;
 $('planForm').onsubmit=async e=>{
   e.preventDefault();
   const scode=$('planStudent').value;
