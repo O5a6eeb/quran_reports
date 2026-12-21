@@ -1115,5 +1115,441 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   }
 })();
   </script>
+  <script>
+(function(){
+  var REC_CATS = ['ترددات','أخطاء لغوية','نسيان'];
+  var TAJ_CATS = [
+    'اللحن الجلي',
+    'إتقان المادة النظرية',
+    'أحكام النون الساكنه والتنوين',
+    'المدود',
+    'مخارج الحروف',
+    'صفات الحروف',
+    'القلقلة',
+    'أحكام الميم الساكنه',
+    'التفخيم والترقيق',
+    'الوقف والابتداء',
+    'أحكام اللام',
+    'مراتب القراءة (سرعات)'
+  ];
+  var DRAFT_KEY_V2 = 'noorReportDraftV2';
+  var sharedState = new Set();
+  var draftTimer = null;
+  var editingReportId = null;
+
+  function fillJuzOptions(sel){
+    if(!sel) return;
+    sel.innerHTML = '<option value="">— اختر الجزء —</option>' +
+      Object.keys(JUZ).map(function(j){ return '<option>'+j+'</option>'; }).join('') +
+      '<option value="أكثر من جزء">أكثر من جزء / نطاق حر</option>';
+  }
+
+  function renderSharedChips(){
+    var juzSel = document.getElementById('sh_juz');
+    var box = document.getElementById('sh_surahBox');
+    if(!juzSel || !box) return;
+    var juz = juzSel.value;
+    if(!juz){ box.hidden = true; return; }
+    box.hidden = false;
+    var chipsEl = document.getElementById('sh_surahChips');
+    var hint = document.getElementById('sh_surahHint');
+    if(juz === 'أكثر من جزء'){
+      chipsEl.innerHTML = '';
+      sharedState.clear();
+      hint.textContent = 'اكتب السور أو النطاق في الخانة بالأسفل.';
+      return;
+    }
+    hint.textContent = 'اختر سورة أو أكثر، أو اتركها فارغة لتسجيل "الجزء كامل".';
+    var list = JUZ[juz] || [];
+    chipsEl.innerHTML = list.map(function(s){
+      return '<button type="button" class="surah-chip'+(sharedState.has(s)?' active':'')+'" data-s="'+esc(s)+'">'+esc(s)+'</button>';
+    }).join('');
+    chipsEl.querySelectorAll('.surah-chip').forEach(function(b){
+      b.onclick = function(){
+        var s = b.dataset.s;
+        if(sharedState.has(s)) sharedState.delete(s); else sharedState.add(s);
+        b.classList.toggle('active');
+        scheduleDraft();
+      };
+    });
+  }
+
+  function populateShared(report){
+    var juzSel = document.getElementById('sh_juz');
+    fillJuzOptions(juzSel);
+    sharedState = new Set();
+    var extra = '';
+    var juz = '';
+    var surah = (report && report.surah_name || '').trim();
+    if(report && report.juz){
+      if(JUZ[report.juz] || report.juz === 'أكثر من جزء') juz = report.juz;
+      else juz = 'أكثر من جزء';
+    }
+    if(juz && juz !== 'أكثر من جزء' && surah && surah !== 'الجزء كامل'){
+      surah.split(/[،,]/).map(function(x){ return x.trim().replace(/^سورة\s+/,''); }).filter(Boolean).forEach(function(x){
+        if((JUZ[juz]||[]).indexOf(x) !== -1) sharedState.add(x);
+        else extra = (extra ? extra+'، ' : '') + x;
+      });
+    } else if(juz === 'أكثر من جزء' && surah && surah !== 'الجزء كامل'){
+      extra = surah;
+    }
+    if(juzSel) juzSel.value = juz;
+    var extraEl = document.getElementById('sh_surahExtra');
+    if(extraEl) extraEl.value = extra;
+    renderSharedChips();
+  }
+
+  function collectShared(){
+    var juzSel = document.getElementById('sh_juz');
+    var juz = juzSel ? juzSel.value : '';
+    var extraEl = document.getElementById('sh_surahExtra');
+    var extra = extraEl ? extraEl.value.trim() : '';
+    var surahText = '';
+    if(juz === 'أكثر من جزء'){
+      if(!extra) return {error:'اكتب السور أو النطاق في خانة سور أخرى / نطاق حر'};
+      surahText = extra;
+    } else {
+      var arr = Array.from(sharedState);
+      if(arr.length && extra) surahText = arr.join('، ')+'، '+extra;
+      else if(arr.length) surahText = arr.join('، ');
+      else if(extra) surahText = extra;
+      else surahText = 'الجزء كامل';
+    }
+    var pageEl = document.getElementById('sh_pageNumber');
+    var ayahEl = document.getElementById('sh_ayahNumber');
+    return {
+      juz: juz,
+      surahText: surahText,
+      surahJuz: juz + ' - ' + surahText,
+      page: pageEl ? pageEl.value.trim() : '',
+      ayah: ayahEl ? ayahEl.value.trim() : ''
+    };
+  }
+
+  function gradeOptions(selected){
+    return '<option value="">— اختر التقدير —</option>' +
+      ['ممتاز','جيد جداً','جيد','يحتاج تركيز'].map(function(g){
+        return '<option'+(selected===g?' selected':'')+'>'+g+'</option>';
+      }).join('');
+  }
+
+  function buildSharedHTML(report){
+    var curCode = report && report.student_code ? String(report.student_code) : '';
+    var list = myStudents();
+    if(report && !curCode){
+      var m = list.find(function(s){ return s.name === report.student; });
+      if(m) curCode = String(m.code);
+    }
+    var found = list.some(function(s){ return String(s.code) === curCode; });
+    if(report && !found){
+      list = list.concat([{code: curCode || '', name: report.student || ''}]);
+    }
+    var opts = '<option value="">— اختر الطالب —</option>' + list.map(function(s){
+      return '<option value="'+esc(s.code)+'"'+(String(s.code)===curCode?' selected':'')+'>'+
+        esc(s.name)+(s.code?' ('+esc(s.code)+')':'')+'</option>';
+    }).join('');
+    return '<div class="form-grid">' +
+      '<div><label>الطالب</label><select id="sh_studentPick" required>'+opts+'</select></div>' +
+      '<div><label>اسم الشيخ</label><input id="sh_sheikhName" required value="'+esc(report?report.sheikh:(session?session.name:''))+'"></div>' +
+      '<div><label>التاريخ</label><input id="sh_reportDate" type="date" required value="'+esc(report?report.date:todayStr())+'"></div>' +
+      '<div><label>الجزء</label><select id="sh_juz" required></select></div>' +
+      '<div><label>الصفحات (من - إلى)</label><input id="sh_pageNumber" type="text" inputmode="numeric" placeholder="مثال: 1-10 أو 5 إلى 8" value="'+esc(report?report.page_number||'':'')+'"></div>' +
+      '<div><label>الآية / الآيات</label><input id="sh_ayahNumber" placeholder="مثال: 1-5 أو 255" value="'+esc(report?report.ayah_number||'':'')+'"></div>' +
+      '</div>' +
+      '<div class="surah-box" id="sh_surahBox" hidden>' +
+        '<div class="surah-top"><label>السور المقروءة (اختياري)</label><div class="surah-quick">' +
+          '<button type="button" class="btn secondary small" id="sh_wholeJuzBtn">الجزء كامل</button>' +
+          '<button type="button" class="btn secondary small" id="sh_allSurahsBtn">تحديد الكل</button>' +
+        '</div></div>' +
+        '<div class="surah-chips" id="sh_surahChips"></div>' +
+        '<div class="muted" id="sh_surahHint" style="margin-top:6px"></div>' +
+      '</div>' +
+      '<div style="margin-bottom:12px"><label>سور أخرى / نطاق حر (اختياري)</label><input id="sh_surahExtra" placeholder="مثال: من سورة الحج إلى النور، أو تسميع أول الجزء فقط"></div>';
+  }
+
+  function buildSectionHTML(prefix, title, cats, report){
+    return '<div class="card" id="'+prefix+'_section" style="background:var(--card2);margin-bottom:14px;padding:14px">' +
+      '<h3 style="margin:0 0 10px;color:var(--gold2)">'+esc(title)+'</h3>' +
+      '<div class="form-grid">' +
+        '<div><label>التقدير العام</label><select id="'+prefix+'_grade">'+gradeOptions(report?report.grade:'')+'</select></div>' +
+      '</div>' +
+      '<label>جدول الأخطاء</label>' +
+      '<div style="overflow-x:auto"><table id="'+prefix+'_errorsTable"><thead><tr><th>التصنيف</th><th>الموضع / الكلمة</th><th>العدد</th><th>ملاحظات</th><th>حذف</th></tr></thead><tbody></tbody></table></div>' +
+      '<button type="button" id="'+prefix+'_addErrorRow" class="btn secondary small">+ إضافة خطأ</button>' +
+      '<div style="margin-top:12px"><label>المطلوب للمرة القادمة</label><textarea id="'+prefix+'_nextRequired" placeholder="مثال: حفظ سورة الملك من الآية 1 إلى 10">'+esc(report?report.next_required||'':'')+'</textarea></div>' +
+      '</div>';
+  }
+
+  function addErrorRowFor(prefix, cats, data){
+    var tb = document.querySelector('#'+prefix+'_errorsTable tbody');
+    if(!tb) return;
+    var tr = document.createElement('tr');
+    var options = cats.slice();
+    if(data && data.category && options.indexOf(data.category) === -1) options.push(data.category);
+    tr.innerHTML = '<td><select>'+options.map(function(c){ return '<option>'+esc(c)+'</option>'; }).join('')+'</select></td>' +
+      '<td><input placeholder="الكلمة / الآية"></td>' +
+      '<td><input type="number" min="0" placeholder="0"></td>' +
+      '<td><input placeholder="ملاحظة"></td>' +
+      '<td><button type="button" class="btn danger small">حذف</button></td>';
+    var els = tr.querySelectorAll('select,input');
+    if(data){
+      els[0].value = data.category || options[0];
+      els[1].value = data.place || '';
+      els[2].value = (data.count !== undefined && data.count !== null) ? data.count : '';
+      els[3].value = data.notes || '';
+    }
+    tr.querySelector('button').onclick = function(){ tr.remove(); scheduleDraft(); };
+    tb.appendChild(tr);
+  }
+
+  function fillErrorsFor(prefix, cats, list){
+    var tb = document.querySelector('#'+prefix+'_errorsTable tbody');
+    if(!tb) return;
+    tb.innerHTML = '';
+    if(!list || !list.length){ addErrorRowFor(prefix, cats); return; }
+    list.forEach(function(e){ addErrorRowFor(prefix, cats, e); });
+  }
+
+  function collectSection(prefix, cats){
+    var gradeEl = document.getElementById(prefix+'_grade');
+    var nextEl = document.getElementById(prefix+'_nextRequired');
+    var grade = gradeEl ? gradeEl.value : '';
+    var next = nextEl ? nextEl.value.trim() : '';
+    var rows = Array.from(document.querySelectorAll('#'+prefix+'_errorsTable tbody tr'));
+    var errors = rows.map(function(tr){
+      var el = tr.querySelectorAll('select,input');
+      return {
+        category: el[0] ? el[0].value : '',
+        place: el[1] ? el[1].value.trim() : '',
+        count: el[2] ? Math.max(0, Number(el[2].value) || 0) : 0,
+        notes: el[3] ? el[3].value.trim() : ''
+      };
+    }).filter(function(e){ return e.place || e.count || e.notes; });
+    var hasData = !!(grade || next || errors.length);
+    return {grade:grade, next:next, errors:errors, hasData:hasData};
+  }
+
+  function setupSection(prefix, cats, report){
+    if(report){
+      var g = document.getElementById(prefix+'_grade'); if(g) g.value = report.grade || '';
+      var n = document.getElementById(prefix+'_nextRequired'); if(n) n.value = report.next_required || '';
+      fillErrorsFor(prefix, cats, report.errors || []);
+    } else {
+      fillErrorsFor(prefix, cats, []);
+    }
+    var addBtn = document.getElementById(prefix+'_addErrorRow');
+    if(addBtn) addBtn.onclick = function(){ addErrorRowFor(prefix, cats); scheduleDraft(); };
+    var sec = document.getElementById(prefix+'_section');
+    if(sec){
+      sec.addEventListener('input', scheduleDraft);
+      sec.addEventListener('change', scheduleDraft);
+    }
+  }
+
+  function collectDraftSection(prefix){
+    var sec = document.getElementById(prefix+'_section');
+    if(!sec) return null;
+    var grade = document.getElementById(prefix+'_grade');
+    var next = document.getElementById(prefix+'_nextRequired');
+    var rows = Array.from(document.querySelectorAll('#'+prefix+'_errorsTable tbody tr')).map(function(tr){
+      var el = tr.querySelectorAll('select,input');
+      return {
+        category: el[0] ? el[0].value : '',
+        place: el[1] ? el[1].value : '',
+        count: el[2] ? el[2].value : '',
+        notes: el[3] ? el[3].value : ''
+      };
+    });
+    return {grade: grade ? grade.value : '', next: next ? next.value : '', errors: rows};
+  }
+
+  function collectDraftShared(){
+    var el = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
+    return {
+      student: el('sh_studentPick'), sheikh: el('sh_sheikhName'), date: el('sh_reportDate'),
+      juz: el('sh_juz'), page: el('sh_pageNumber'), ayah: el('sh_ayahNumber'),
+      extra: el('sh_surahExtra'), surahs: Array.from(sharedState)
+    };
+  }
+
+  function saveDraftV2(){
+    if(editingReportId) return;
+    if(!document.getElementById('reportsAddForm')) return;
+    var d = {shared: collectDraftShared(), r1: collectDraftSection('r1'), r2: collectDraftSection('r2')};
+    try{ localStorage.setItem(DRAFT_KEY_V2, JSON.stringify(d)); }catch(e){}
+  }
+
+  function scheduleDraft(){
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraftV2, 300);
+  }
+
+  function loadDraftV2(){
+    try{ return JSON.parse(localStorage.getItem(DRAFT_KEY_V2) || 'null'); }catch(e){ return null; }
+  }
+
+  function applyDraftSection(prefix, cats, sec){
+    if(!document.getElementById(prefix+'_section')) return;
+    var g = document.getElementById(prefix+'_grade'); if(g) g.value = sec.grade || '';
+    var n = document.getElementById(prefix+'_nextRequired'); if(n) n.value = sec.next || '';
+    var tb = document.querySelector('#'+prefix+'_errorsTable tbody');
+    if(!tb) return;
+    tb.innerHTML = '';
+    var rows = sec.errors || [];
+    if(!rows.length){ addErrorRowFor(prefix, cats); return; }
+    rows.forEach(function(e){ addErrorRowFor(prefix, cats, e); });
+  }
+
+  function applyDraftV2(d){
+    if(!d) return;
+    try{
+      if(d.shared){
+        var s = d.shared;
+        var setVal = function(id, v){ var e = document.getElementById(id); if(e) e.value = v || ''; };
+        setVal('sh_studentPick', s.student);
+        setVal('sh_sheikhName', s.sheikh);
+        setVal('sh_reportDate', s.date);
+        setVal('sh_pageNumber', s.page);
+        setVal('sh_ayahNumber', s.ayah);
+        setVal('sh_surahExtra', s.extra);
+        var juzSel = document.getElementById('sh_juz');
+        if(juzSel) juzSel.value = s.juz || '';
+        sharedState = new Set(s.surahs || []);
+        renderSharedChips();
+      }
+      if(d.r1) applyDraftSection('r1', REC_CATS, d.r1);
+      if(d.r2) applyDraftSection('r2', TAJ_CATS, d.r2);
+      toast('تم استرجاع المسودة السابقة','info');
+    }catch(e){}
+  }
+
+  function setupShared(){
+    var juzSel = document.getElementById('sh_juz');
+    if(juzSel){
+      juzSel.onchange = function(){ sharedState.clear(); renderSharedChips(); scheduleDraft(); };
+    }
+    var whole = document.getElementById('sh_wholeJuzBtn');
+    if(whole) whole.onclick = function(){
+      sharedState.clear();
+      var ex = document.getElementById('sh_surahExtra'); if(ex) ex.value = '';
+      renderSharedChips(); scheduleDraft();
+    };
+    var all = document.getElementById('sh_allSurahsBtn');
+    if(all) all.onclick = function(){
+      var j = juzSel ? juzSel.value : '';
+      if(JUZ[j]){ sharedState = new Set(JUZ[j]); renderSharedChips(); scheduleDraft(); }
+    };
+    var sec = document.getElementById('sh_section');
+    if(sec){
+      sec.addEventListener('input', scheduleDraft);
+      sec.addEventListener('change', scheduleDraft);
+    }
+  }
+
+  function openReportModal(report){
+    if(!session) return;
+    if(!report && !myStudents().length){
+      toast('أضف طلابك أولاً من تبويب الطلاب','error');
+      setTab('students');
+      return;
+    }
+    editingReportId = report ? String(report.id) : null;
+    var isEdit = !!report;
+    var reportType = report && report.report_type === 'tajweed' ? 'tajweed' : 'recitation';
+    var headTitle = isEdit
+      ? ('تعديل ' + (reportType === 'tajweed' ? 'الأداء التجويدي' : 'تقرير التسميع'))
+      : 'إضافة تقارير';
+    var bodyHTML = '';
+    if(isEdit){
+      var cats = reportType === 'tajweed' ? TAJ_CATS : REC_CATS;
+      bodyHTML = '<form id="editReportForm">' +
+        '<div id="sh_section">' + buildSharedHTML(report) + '</div>' +
+        buildSectionHTML('ed', reportType === 'tajweed' ? 'الأداء التجويدي' : 'تقرير التسميع', cats, report) +
+        '<div class="actions"><button type="submit" class="btn gold big">حفظ التعديلات</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>' +
+        '</form>';
+    } else {
+      bodyHTML = '<form id="reportsAddForm">' +
+        '<p class="muted" style="margin-top:0">املأ البيانات المشتركة، ثم تقرير التسميع و/أو الأداء التجويدي. اترك القسم الفارغ إذا لم يوجد تقييم.</p>' +
+        '<div id="sh_section">' + buildSharedHTML(null) + '</div>' +
+        '<hr style="border-color:var(--border);margin:18px 0">' +
+        buildSectionHTML('r1', 'تقرير التسميع', REC_CATS, null) +
+        buildSectionHTML('r2', 'تقرير الأداء التجويدي', TAJ_CATS, null) +
+        '<div class="actions"><button type="submit" class="btn gold big">حفظ التقارير</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>' +
+        '</form>';
+    }
+    openModal('<div class="modal-head"><h2>'+esc(headTitle)+'</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body">'+bodyHTML+'</div>');
+    modalEl.querySelectorAll('[data-close]').forEach(function(b){ b.onclick = closeModal; });
+
+    fillJuzOptions(document.getElementById('sh_juz'));
+    populateShared(report || null);
+    setupShared();
+
+    if(isEdit){
+      setupSection('ed', reportType === 'tajweed' ? TAJ_CATS : REC_CATS, report);
+      document.getElementById('editReportForm').onsubmit = async function(ev){
+        ev.preventDefault();
+        var studentCode = document.getElementById('sh_studentPick').value;
+        var stu = myStudents().find(function(s){ return String(s.code) === String(studentCode); });
+        var old = (myReports() || []).find(function(x){ return String(x.id) === String(editingReportId); });
+        var sheikh = document.getElementById('sh_sheikhName').value.trim();
+        var date = document.getElementById('sh_reportDate').value;
+        var juz = document.getElementById('sh_juz').value;
+        if(!sheikh || !date || !juz){ toast('املأ الحقول الأساسية','error'); return; }
+        var shared = collectShared();
+        if(shared.error){ toast(shared.error,'error'); return; }
+        var sec = collectSection('ed', reportType === 'tajweed' ? TAJ_CATS : REC_CATS);
+        if(!sec.grade){ toast('اختر التقدير','error'); return; }
+        var studentName = stu ? stu.name : (old ? old.student : '');
+        var studentCodeVal = stu ? String(stu.code) : (old ? String(old.student_code || '') : '');
+        if(!studentName){ toast('اختر الطالب','error'); return; }
+        var payload = {
+          student: studentName,
+          student_code: studentCodeVal,
+          teacher_code: session.code,
+          sheikh: sheikh,
+          date: date,
+          juz: juz,
+          surah_name: shared.surahText,
+          surah_juz: shared.surahJuz,
+          page_number: shared.page || null,
+          ayah_number: shared.ayah || null,
+          grade: sec.grade,
+          next_required: sec.next,
+          errors: sec.errors,
+          report_type: reportType
+        };
+        try{
+          var res = await db.from('reports').update(payload).eq('id', editingReportId);
+          if(res.error) throw res.error;
+          closeModal();
+          toast('تم تحديث التقرير');
+          await refresh();
+        }catch(e){ toast('خطأ: '+e.message,'error'); }
+      };
+    } else {
+      setupSection('r1', REC_CATS, null);
+      setupSection('r2', TAJ_CATS, null);
+      var d = loadDraftV2();
+      if(d) applyDraftV2(d);
+      document.getElementById('reportsAddForm').onsubmit = async function(ev){
+        ev.preventDefault();
+        var studentCode = document.getElementById('sh_studentPick').value;
+        var stu = myStudents().find(function(s){ return String(s.code) === String(studentCode); });
+        if(!stu){ toast('اختر الطالب','error'); return; }
+        var sheikh = document.getElementById('sh_sheikhName').value.trim();
+        var date = document.getElementById('sh_reportDate').value;
+        var juz = document.getElementById('sh_juz').value;
+        if(!sheikh || !date || !juz){ toast('املأ الحقول الأساسية','error'); return; }
+        var shared = collectShared();
+        if(shared.error){ toast(shared.error,'error'); return; }
+        var sec1 = collectSection('r1', REC_CATS);
+        var sec2 = collectSection('r2', TAJ_CATS);
+        if(!sec1.hasData && !sec2.hasData){ toast('املأ تقريراً واحداً على الأقل','error'); return; }
+        if(sec1.hasData && !sec1.grade){ toast('اختر تقدير تقرير التسميع','error'); return; }
+        if(sec2.hasData && !sec2.grade){ toast('اختر تقدير الأداء التجويدي','error'); return; }
+        var base = {
+          student: stu.name,
+          student_code: String(stu.code),
+          teacher_code: sess
 </body>
 </html>
