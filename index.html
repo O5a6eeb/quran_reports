@@ -156,6 +156,7 @@ textarea{min-height:84px;resize:vertical}
 [data-theme=light] .badge.late{background:#fee2e2;color:#991b1b;border-color:#fecaca}
 .badge.pending{background:#0c4a6e;color:#bae6fd;border-color:#075985}
 [data-theme=light] .badge.pending{background:#e0f2fe;color:#075985;border-color:#bae6fd}
+.badge.tajweed{background:rgba(56,189,248,.15);color:#38bdf8;border-color:rgba(56,189,248,.35)}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
 th,td{border:1px solid var(--border);padding:8px;text-align:right;vertical-align:top}
 th{background:var(--teal1);color:#fff;font-weight:800}
@@ -227,9 +228,7 @@ th{background:var(--teal1);color:#fff;font-weight:800}
     <div class="field"><label>كلمة السر</label><input id="loginPass" type="password" autocomplete="off" placeholder="مثال: 100100"></div>
     <button type="button" class="login-btn" id="loginBtn">تسجيل الدخول</button>
     <p class="hint">كلمة سر الطالب = الكود مرتين (مثال: الكود 211 ← 211211)</p>
-    <div class="register-row">
-      معلم جديد؟ <button type="button" class="register-btn" id="btnNewTeacher">إنشاء حساب</button>
-    </div>
+    <div class="register-row">معلم جديد؟ <button type="button" class="register-btn" id="btnNewTeacher">إنشاء حساب</button></div>
   </div>
   <div class="welcome-footer">جميع الحقوق محفوظة © 2026 — منصة <b>تقارير التسميع</b><br>متابعة تقارير تسميع القرآن الكريم</div>
 </div>
@@ -257,6 +256,8 @@ th{background:var(--teal1);color:#fff;font-weight:800}
         <button id="themeLightBtn" data-theme-btn="light">فاتح</button>
       </div>
       <div class="pm-sep"></div>
+      <button class="pm-item" id="pmChangePass">تغيير كلمة السر</button>
+      <div class="pm-sep"></div>
       <button class="pm-item danger" id="pmLogout">تسجيل الخروج</button>
     </div>
   </div>
@@ -268,8 +269,8 @@ th{background:var(--teal1);color:#fff;font-weight:800}
     <div class="hero-card">
       <span class="badge-top">مطلوب منك</span>
       <h2>تقرير تسميع جديد</h2>
-      <p>سجّل الأخطاء والتقدير والمطلوب للمرة القادمة</p>
-      <button class="hero-cta" onclick="openReportModal()">إضافة تقرير الآن</button>
+      <p>سجّل الأخطاء والتقدير والمطلوب للمرة القادمة — تقرير التسميع والأداء التجويدي</p>
+      <button class="hero-cta" onclick="openReportModal()">إضافة تقارير الآن</button>
     </div>
     <div id="teacherRingsPanel" class="rings-panel"></div>
     <div class="tabs" id="teacherTabs">
@@ -387,6 +388,10 @@ const JUZ={
 "الجزء 1":["الفاتحة","البقرة"],"الجزء 2":["البقرة"],"الجزء 3":["البقرة","آل عمران"],"الجزء 4":["آل عمران","النساء"],"الجزء 5":["النساء"],"الجزء 6":["النساء","المائدة"],"الجزء 7":["المائدة","الأنعام"],"الجزء 8":["الأنعام","الأعراف"],"الجزء 9":["الأعراف","الأنفال"],"الجزء 10":["الأنفال","التوبة"],"الجزء 11":["التوبة","يونس","هود"],"الجزء 12":["هود","يوسف"],"الجزء 13":["يوسف","الرعد","إبراهيم"],"الجزء 14":["الحجر","النحل"],"الجزء 15":["الإسراء","الكهف"],"الجزء 16":["الكهف","مريم","طه"],"الجزء 17":["الأنبياء","الحج"],"الجزء 18":["المؤمنون","النور"],"الجزء 19":["الفرقان","الشعراء","النمل"],"الجزء 20":["النمل","القصص","العنكبوت"],"الجزء 21":["العنكبوت","الروم","لقمان","السجدة","الأحزاب"],"الجزء 22":["الأحزاب","سبأ","فاطر","يس"],"الجزء 23":["يس","الصافات","ص","الزمر"],"الجزء 24":["الزمر","غافر","فصلت"],"الجزء 25":["فصلت","الشورى","الزخرف","الدخان","الجاثية"],"الجزء 26":["الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات"],"الجزء 27":["الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد"],"الجزء 28":["المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم"],"الجزء 29":["الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات"],"الجزء 30":["النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"]
 };
 
+const REC_CATS=['ترددات','أخطاء لغوية','نسيان'];
+const TAJ_CATS=['اللحن الجلي','إتقان المادة النظرية','أحكام النون الساكنه والتنوين','المدود','مخارج الحروف','صفات الحروف','القلقلة','أحكام الميم الساكنه','التفخيم والترقيق','الوقف والابتداء','أحكام اللام','مراتب القراءة (سرعات)'];
+const CAT_COLORS=['#0f5f70','#f5b942','#22c55e','#38bdf8','#a78bfa','#f472b6','#fb7185','#f97316','#eab308','#84cc16','#14b8a6','#60a5fa','#c084fc','#f43f5e','#fdba74','#818cf8'];
+
 const I={
 book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
 page:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
@@ -412,7 +417,7 @@ let activeTab='home';
 let editingId=null,draftTimer=null,selectedSurahs=new Set();
 let editingStudentId=null;
 let loginRole='teacher';
-const DRAFT_KEY='noorReportDraft';
+const DRAFT_KEY='noorReportDraftV3';
 const SESSION_KEY='noorSession';
 const expanded=new Set(),charts={};
 const $=id=>document.getElementById(id);
@@ -486,34 +491,84 @@ function buildSurahChips(){
   chips.querySelectorAll('.surah-chip').forEach(b=>b.onclick=()=>{const s=b.dataset.s;selectedSurahs.has(s)?selectedSurahs.delete(s):selectedSurahs.add(s);b.classList.toggle('active');saveDraft()});
 }
 
-function collectErrorRows(){return [...document.querySelectorAll('#errorsTable tbody tr')].map(tr=>{const e=tr.querySelectorAll('select,input');return{category:e[0].value,place:e[1].value,count:e[2].value,notes:e[3].value}})}
-function addErrorRow(){const tb=document.querySelector('#errorsTable tbody'),tr=document.createElement('tr');tr.innerHTML='<td><select><option>ترددات</option><option>أخطاء لغوية</option><option>نسيان</option></select></td><td><input placeholder="الكلمة / الآية"></td><td><input type="number" min="0" placeholder="0"></td><td><input placeholder="ملاحظة"></td><td><button type="button" class="btn danger small">حذف</button></td>';tr.querySelector('button').onclick=()=>{tr.remove();saveDraft()};tb.appendChild(tr)}
-function collectErrors(){return collectErrorRows().map(e=>({category:e.category,place:e.place.trim(),count:Math.max(0,Number(e.count)||0),notes:e.notes.trim()})).filter(e=>e.place||e.count||e.notes)}
+/* ===== صفوف الأخطاء ===== */
+function addErrorRowTo(tbody,cats,data){
+  const tr=document.createElement('tr');
+  const options=cats.slice();
+  if(data&&data.category&&options.indexOf(data.category)===-1)options.push(data.category);
+  tr.innerHTML='<td><select>'+options.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></td>'+
+    '<td><input placeholder="الكلمة / الآية"></td>'+
+    '<td><input type="number" min="0" placeholder="0"></td>'+
+    '<td><input placeholder="ملاحظة"></td>'+
+    '<td><button type="button" class="btn danger small">حذف</button></td>';
+  const els=tr.querySelectorAll('select,input');
+  if(data){
+    els[0].value=data.category||options[0];
+    els[1].value=data.place||'';
+    els[2].value=(data.count!==undefined&&data.count!==null)?data.count:'';
+    els[3].value=data.notes||'';
+  }
+  tr.querySelector('button').onclick=()=>{tr.remove();saveDraft()};
+  tbody.appendChild(tr);
+  return tr;
+}
+function fillErrorsTo(tbody,cats,list){
+  if(!tbody)return;
+  tbody.innerHTML='';
+  if(!list||!list.length){addErrorRowTo(tbody,cats);return}
+  list.forEach(e=>addErrorRowTo(tbody,cats,e));
+}
+function collectErrorsFrom(tbody){
+  if(!tbody)return [];
+  return [...tbody.querySelectorAll('tr')].map(tr=>{
+    const e=tr.querySelectorAll('select,input');
+    return {category:e[0]?e[0].value:'',place:e[1]?e[1].value.trim():'',count:e[2]?Math.max(0,Number(e[2].value)||0):0,notes:e[3]?e[3].value.trim():''};
+  }).filter(e=>e.place||e.count||e.notes);
+}
 
+/* ===== المسودة ===== */
+function draftSection(prefix){
+  const g=document.getElementById(prefix+'_grade');
+  const n=document.getElementById(prefix+'_nextRequired');
+  const tbody=document.querySelector('#'+prefix+'_errorsTable tbody');
+  const rows=tbody?[...tbody.querySelectorAll('tr')].map(tr=>{
+    const e=tr.querySelectorAll('select,input');
+    return {category:e[0].value,place:e[1].value,count:e[2].value,notes:e[3].value};
+  }):[];
+  return {grade:g?g.value:'',next:n?n.value:'',errors:rows};
+}
 function saveDraft(){
-  if(editingId||!$('reportForm'))return;
-  const d={studentCode:$('studentPick')?$('studentPick').value:'',sheikh:$('sheikhName').value,date:$('reportDate').value,juz:$('juzSelect').value,surahs:[...selectedSurahs],surahExtra:$('surahExtra').value,page:$('pageNumber').value,ayah:$('ayahNumber').value,grade:$('gradeSelect').value,next:$('nextRequired').value,errors:collectErrorRows()};
-  try{localStorage.setItem(DRAFT_KEY,JSON.stringify(d))}catch(e){}
+  if(editingId||!$('reportForm')||!document.getElementById('r1_errorsTable'))return;
+  const shared={studentPick:$('studentPick').value,sheikh:$('sheikhName').value,date:$('reportDate').value,juz:$('juzSelect').value,page:$('pageNumber').value,ayah:$('ayahNumber').value,extra:$('surahExtra').value,surahs:[...selectedSurahs]};
+  try{localStorage.setItem(DRAFT_KEY,JSON.stringify({shared,r1:draftSection('r1'),r2:draftSection('r2')}))}catch(e){}
 }
 function clearDraft(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
 function loadDraft(){try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||'null')}catch(e){return null}}
-function fillErrors(list){const tb=document.querySelector('#errorsTable tbody');tb.innerHTML='';const arr=Array.isArray(list)&&list.length?list:[null];arr.forEach(e=>{addErrorRow();if(!e)return;const tr=tb.lastElementChild,el=tr.querySelectorAll('select,input');el[0].value=e.category||'ترددات';el[1].value=e.place||'';el[2].value=e.count||'';el[3].value=e.notes||''})}
+function applyDraftSection(prefix,cats,sec){
+  const g=document.getElementById(prefix+'_grade');if(g)g.value=sec.grade||'';
+  const n=document.getElementById(prefix+'_nextRequired');if(n)n.value=sec.next||'';
+  const tbody=document.querySelector('#'+prefix+'_errorsTable tbody');
+  fillErrorsTo(tbody,cats,sec.errors||[]);
+}
 function applyDraft(d){
   if(!d)return;
-  if($('studentPick')&&d.studentCode)$('studentPick').value=d.studentCode;
-  $('sheikhName').value=d.sheikh||(session?session.name:'');
-  $('reportDate').value=d.date||todayStr();
-  $('pageNumber').value=d.page||'';
-  $('ayahNumber').value=d.ayah||'';
-  $('gradeSelect').value=d.grade||'';
-  $('nextRequired').value=d.next||'';
-  $('surahExtra').value=d.surahExtra||'';
-  if(d.juz){$('juzSelect').value=d.juz;selectedSurahs=new Set(d.surahs||[]);buildSurahChips()}
-  fillErrors(d.errors);
+  if(d.shared){
+    const s=d.shared;
+    if($('studentPick'))$('studentPick').value=s.studentPick||'';
+    $('sheikhName').value=s.sheikh||(session?session.name:'');
+    $('reportDate').value=s.date||todayStr();
+    $('pageNumber').value=s.page||'';
+    $('ayahNumber').value=s.ayah||'';
+    $('surahExtra').value=s.extra||'';
+    if(s.juz){$('juzSelect').value=s.juz;selectedSurahs=new Set(s.surahs||[]);buildSurahChips()}
+  }
+  if(d.r1)applyDraftSection('r1',REC_CATS,d.r1);
+  if(d.r2)applyDraftSection('r2',TAJ_CATS,d.r2);
   toast('تم استرجاع المسودة السابقة','info');
 }
 function bindDraft(){const f=$('reportForm');if(!f)return;const schedule=()=>{clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,400)};f.addEventListener('input',schedule);f.addEventListener('change',schedule)}
 
+/* ===== تحميل البيانات ===== */
 const sk='<div class="sk-card"><div class="sk-line w30"></div><div class="sk-line w70"></div><div class="sk-line w50"></div></div>';
 function skeletons(){$('reportsList').innerHTML=sk+sk;$('studentsList').innerHTML=sk;$('overviewStats').innerHTML=sk}
 let isLoading=false,loaded=false;
@@ -549,13 +604,14 @@ const stCls=s=>s==='منجز'?'done':s==='متأخر'?'late':'pending';
 function reportCard(r,opt={}){
   const q=opt.q||'',act=opt.act!==false,open=expanded.has(String(r.id)),errs=r.errors||[];
   const loc=reportLocation(r);
+  const typeBadge=r.report_type==='tajweed'?'<span class="badge tajweed">أداء تجويدي</span>':'';
   let chips='<span class="chip">'+I.book+hl(loc,q)+'</span>';
-  if(r.page_number)chips+='<span class="chip">'+I.page+'صفحة '+hl(r.page_number,q)+'</span>';
+  if(r.page_number)chips+='<span class="chip">'+I.page+'صفحات '+hl(r.page_number,q)+'</span>';
   if(r.ayah_number)chips+='<span class="chip">'+I.ayah+'آية '+hl(r.ayah_number,q)+'</span>';
   if(r.date)chips+='<span class="chip">'+I.cal+hl(r.date,q)+'</span>';
   const rows=errs.length?errs.map(e=>'<tr><td>'+esc(e.category)+'</td><td>'+esc(e.place||'—')+'</td><td>'+esc(e.count)+'</td><td>'+esc(e.notes||'—')+'</td></tr>').join(''):'<tr><td colspan="4">لا توجد أخطاء مسجلة</td></tr>';
   const acts=act?'<button class="btn gold small" onclick="printReport(\''+r.id+'\')">'+I.pdf+'PDF</button><button class="btn green small" onclick="sendWA(\''+r.id+'\')">'+I.wa+'واتساب</button><button class="btn secondary small" onclick="editReport(\''+r.id+'\')">'+I.pen+'تعديل</button><button class="btn danger small" onclick="delReport(\''+r.id+'\')">'+I.trash+'حذف</button>':'';
-  return '<article class="card report-card"><div class="report-summary"><div style="min-width:0"><div class="report-title"><h3>'+hl(r.student,q)+'</h3>'+(r.grade?'<span class="badge '+gCls(r.grade)+'">'+esc(r.grade)+'</span>':'')+'</div><div class="chips">'+chips+'</div></div><div class="report-side"><span class="badge">'+I.user+'الشيخ: '+hl(r.sheikh,q)+'</span></div></div>'+(open?'<div class="report-details"><div style="overflow-x:auto"><table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="next-box"><strong>المطلوب للمرة القادمة:</strong> '+esc(r.next_required||'—')+'</div></div>':'')+'<div class="actions"><button class="btn secondary small" onclick="toggleReport(\''+r.id+'\')">'+(open?'إخفاء التفاصيل':'عرض التفاصيل')+'</button>'+acts+'</div></article>';
+  return '<article class="card report-card"><div class="report-summary"><div style="min-width:0"><div class="report-title"><h3>'+hl(r.student,q)+'</h3>'+typeBadge+(r.grade?'<span class="badge '+gCls(r.grade)+'">'+esc(r.grade)+'</span>':'')+'</div><div class="chips">'+chips+'</div></div><div class="report-side"><span class="badge">'+I.user+'الشيخ: '+hl(r.sheikh,q)+'</span></div></div>'+(open?'<div class="report-details"><div style="overflow-x:auto"><table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="next-box"><strong>المطلوب للمرة القادمة:</strong> '+esc(r.next_required||'—')+'</div></div>':'')+'<div class="actions"><button class="btn secondary small" onclick="toggleReport(\''+r.id+'\')">'+(open?'إخفاء التفاصيل':'عرض التفاصيل')+'</button>'+acts+'</div></article>';
 }
 function toggleReport(id){const k=String(id);expanded.has(k)?expanded.delete(k):expanded.add(k);renderAll()}
 
@@ -602,14 +658,21 @@ function renderTeacherReports(){
 function byPeriod(list){if(period==='all')return list;const days=period==='week'?7:30,cut=Date.now()-days*864e5;return list.filter(r=>{const t=new Date(r.date?r.date+'T00:00:00':(r.created_at||'')).getTime();return t>=cut})}
 const destroyC=k=>{if(charts[k]){charts[k].destroy();delete charts[k]}};
 function chartDefaults(){Chart.defaults.font.family="'Cairo',Tahoma,sans-serif";Chart.defaults.color=cssVar('--muted')||'#8fb0ba';Chart.defaults.borderColor=cssVar('--border')||'rgba(255,255,255,.08)'}
+
+function catTotals(list){
+  const m={};
+  list.forEach(r=>(r.errors||[]).forEach(e=>{const k=e.category||'غير مصنف';m[k]=(m[k]||0)+(Number(e.count)||0)}));
+  const labels=Object.keys(m);
+  return {labels,values:labels.map(k=>m[k]),colors:labels.map((_,i)=>CAT_COLORS[i%CAT_COLORS.length])};
+}
+
 function renderTeacherStats(){
   const R=myReports(),P=myPlans();
   const list=byPeriod(R);
-  const tot={'ترددات':0,'أخطاء لغوية':0,'نسيان':0};
-  list.forEach(r=>(r.errors||[]).forEach(e=>tot[e.category]=(tot[e.category]||0)+(Number(e.count)||0)));
+  const ct=catTotals(list);
   const gr={'ممتاز':0,'جيد جداً':0,'جيد':0,'يحتاج تركيز':0};list.forEach(r=>{if(r.grade&&gr[r.grade]!==undefined)gr[r.grade]++});
   const high=list.length?Math.round((gr['ممتاز']+gr['جيد جداً'])/list.length*100):0;
-  let topCat='—';Object.keys(tot).forEach(c=>{if(tot[c]>0&&(topCat==='—'||tot[c]>tot[topCat]))topCat=c});
+  let topCat='—';ct.labels.forEach((c,i)=>{if(ct.values[i]>0&&(topCat==='—'||ct.values[i]>ct.values[ct.labels.indexOf(topCat)]))topCat=c});
   const names=[...new Set(R.map(r=>r.student).filter(Boolean))];
   const week=new Set(R.filter(r=>new Date((r.date||'')+'T00:00:00').getTime()>=Date.now()-7*864e5).map(r=>r.student).filter(Boolean));
   const followPct=names.length?Math.round(week.size/names.length*100):0;
@@ -617,7 +680,7 @@ function renderTeacherStats(){
   const best={};list.forEach(r=>{const s=r.student;if(!s)return;best[s]=best[s]||{p:0,e:0};if(r.grade==='ممتاز')best[s].p+=2;else if(r.grade==='جيد جداً')best[s].p+=1;best[s].e+=(r.errors||[]).reduce((a,e)=>a+(Number(e.count)||0),0)});
   let bestName='—';Object.keys(best).forEach(n=>{if(bestName==='—'||best[n].p>best[bestName].p||(best[n].p===best[bestName].p&&best[n].e<best[bestName].e))bestName=n});
   const hi=$('statsHighlights');
-  hi.innerHTML=statCard(I.book,'جلسات الفترة',list.length)+statCard(I.alert,'أكثر خطأ تكراراً',topCat,topCat==='—'?'':'العدد: '+tot[topCat])+statCard(I.award,'أفضل طالب',bestName);
+  hi.innerHTML=statCard(I.book,'جلسات الفترة',list.length)+statCard(I.alert,'أكثر خطأ تكراراً',topCat,topCat==='—'?'':'العدد: '+ct.values[ct.labels.indexOf(topCat)])+statCard(I.award,'أفضل طالب',bestName);
   animCounts(hi);
   const rings=$('statsRings');
   rings.innerHTML=ringCard(high,'التقديرات العالية',high+'%','var(--gold2)')+ringCard(followPct,'متابعة هذا الأسبوع',followPct+'%','var(--success)')+ringCard(planDone,'المقررات المنجزة',planDone+'%','var(--blue)');
@@ -626,7 +689,7 @@ function renderTeacherStats(){
   chartDefaults();
   const cardCol=cssVar('--card')||'#0f2631';
   destroyC('tErr');const ce=$('teacherErrorChart');
-  if(ce)charts.tErr=new Chart(ce,{type:'doughnut',data:{labels:Object.keys(tot),datasets:[{data:Object.values(tot),backgroundColor:['#0f5f70','#f5b942','#22c55e'],borderColor:cardCol,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},title:{display:true,text:'توزيع الأخطاء'}}}});
+  if(ce)charts.tErr=new Chart(ce,{type:'doughnut',data:{labels:ct.labels,datasets:[{data:ct.values,backgroundColor:ct.colors,borderColor:cardCol,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},title:{display:true,text:'توزيع الأخطاء'}}}});
   destroyC('tGr');const cg=$('teacherGradesChart');
   if(cg)charts.tGr=new Chart(cg,{type:'bar',data:{labels:Object.keys(gr),datasets:[{label:'جلسات',data:Object.values(gr),backgroundColor:['#22c55e','#38bdf8','#f5b942','#ef4444'],borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:'توزيع التقديرات'}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
   const byS={};list.forEach(r=>{if(!r.student)return;byS[r.student]=(byS[r.student]||0)+(r.errors||[]).reduce((a,e)=>a+(Number(e.count)||0),0)});
@@ -642,24 +705,24 @@ function renderStudent(){
   const myP=myPlans();
   pl.innerHTML=myP.length?'<h2>مقرراتي</h2>'+myP.map(p=>'<div class="plan-card"><div class="plan-info"><strong>'+esc(p.title)+'</strong>'+(p.details?'<div class="muted">'+esc(p.details)+'</div>':'')+'<div class="muted">'+(p.due_date?'التسليم: '+esc(p.due_date):'')+'</div></div><span class="badge '+stCls(p.status)+'">'+esc(p.status||'قيد التنفيذ')+'</span></div>').join(''):'';
   if(!list.length){rp.innerHTML='';sum.innerHTML='<div class="card"><p class="empty">لا توجد تقارير لك بعد. عندما يسجّل المعلم تقريراً ستظهر هنا.</p></div>';lr.innerHTML='';cw.style.display='none';return}
-  const tot={'ترددات':0,'أخطاء لغوية':0,'نسيان':0};list.forEach(r=>(r.errors||[]).forEach(e=>tot[e.category]=(tot[e.category]||0)+(Number(e.count)||0)));
+  const ct=catTotals(list);
+  const totalErr=ct.values.reduce((a,b)=>a+b,0);
   const highPct=Math.round(list.filter(r=>r.grade==='ممتاز'||r.grade==='جيد جداً').length/list.length*100);
   const donePct=myP.length?Math.round(myP.filter(p=>p.status==='منجز').length/myP.length*100):0;
-  const totalErr=tot['ترددات']+tot['أخطاء لغوية']+tot['نسيان'];
   rp.innerHTML='<div class="rings-panel">'+multiRingPanel([
     {label:'التقديرات العالية',value:highPct+'%',sub:'ممتاز + جيد جداً',pct:highPct,color:'var(--gold2)'},
     {label:'عدد التقارير',value:list.length,sub:'إجمالي الجلسات',pct:Math.min(100,list.length*10),color:'var(--teal3)'},
     {label:'المقررات المنجزة',value:donePct+'%',sub:'من مقرراتك',pct:donePct,color:'var(--success)'}
   ],'إجمالي الأخطاء: '+totalErr,'استمر في الحفظ والمراجعة')+'</div>';
   const last=list[0];
-  sum.innerHTML='<div class="stat-grid" id="stStats">'+statCard(I.book,'عدد التقارير',list.length)+statCard(I.alert,'الترددات',tot['ترددات'])+statCard(I.alert,'أخطاء لغوية',tot['أخطاء لغوية'])+statCard(I.alert,'النسيان',tot['نسيان'])+'</div><div class="latest-card"><div class="latest-head"><span class="badge">آخر تقرير</span>'+(last.grade?'<span class="badge '+gCls(last.grade)+'">'+esc(last.grade)+'</span>':'')+'<span class="muted">'+esc(last.date||'')+' • '+esc(reportLocation(last))+'</span></div><div class="next-box" style="margin:0"><strong>المطلوب للمرة القادمة:</strong> '+esc(last.next_required||'—')+'</div></div>';
+  sum.innerHTML='<div class="stat-grid" id="stStats">'+statCard(I.book,'عدد التقارير',list.length)+statCard(I.alert,'إجمالي الأخطاء',totalErr)+statCard(I.award,'التقديرات العالية',highPct+'%')+statCard(I.list,'المقررات المنجزة',donePct+'%')+'</div><div class="latest-card"><div class="latest-head"><span class="badge">آخر تقرير</span>'+(last.report_type==='tajweed'?'<span class="badge tajweed">أداء تجويدي</span>':'')+(last.grade?'<span class="badge '+gCls(last.grade)+'">'+esc(last.grade)+'</span>':'')+'<span class="muted">'+esc(last.date||'')+' • '+esc(reportLocation(last))+'</span></div><div class="next-box" style="margin:0"><strong>المطلوب للمرة القادمة:</strong> '+esc(last.next_required||'—')+'</div></div>';
   animCounts(sum);
   cw.style.display='grid';
   lr.innerHTML='<h2>تقاريري</h2>'+list.map(r=>reportCard(r,{act:false})).join('');
   chartDefaults();
   const cardCol=cssVar('--card')||'#0f2631';
   destroyC('sErr');const ce=$('studentErrorChart');
-  if(ce)charts.sErr=new Chart(ce,{type:'doughnut',data:{labels:Object.keys(tot),datasets:[{data:Object.values(tot),backgroundColor:['#0f5f70','#f5b942','#22c55e'],borderColor:cardCol,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},title:{display:true,text:'توزيع أخطائك'}}}});
+  if(ce)charts.sErr=new Chart(ce,{type:'doughnut',data:{labels:ct.labels,datasets:[{data:ct.values,backgroundColor:ct.colors,borderColor:cardCol,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},title:{display:true,text:'توزيع أخطائك'}}}});
   const asc=[...list].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).slice(-8);
   destroyC('sProg');const cp=$('studentProgressChart');
   if(cp)charts.sProg=new Chart(cp,{type:'line',data:{labels:asc.map(r=>r.date||'—'),datasets:[{label:'الأخطاء',data:asc.map(r=>(r.errors||[]).reduce((a,e)=>a+(Number(e.count)||0),0)),borderColor:'#f5b942',backgroundColor:'rgba(245,185,66,.18)',fill:true,tension:.35,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:'تطور الأخطاء عبر الجلسات'}},scales:{y:{beginAtZero:true}}}});
@@ -679,7 +742,7 @@ function updateNav(){
 function updateHeader(){
   if(!session)return;
   const h=new Date().getHours();
-  $('greetText').textContent=h<12?'صباح الخير':(h<18?'مساء الخير':'مساء الخير');
+  $('greetText').textContent=h<12?'صباح الخير':'مساء الخير';
   $('headerName').textContent=session.name;
   $('headerPill').textContent=myReports().length+' تقرير';
   $('pmName').textContent=session.name;
@@ -750,103 +813,175 @@ async function doLogin(){
   enterApp();
 }
 
-/* ===== إنشاء حساب معلم ===== */
-function openRegisterTeacherModal(){
-  openModal(
-    '<div class="modal-head"><h2>إنشاء حساب معلم</h2><button class="icon-btn" data-close>✕</button></div>' +
-    '<div class="modal-body">' +
-      '<form id="regTeacherForm">' +
-        '<div class="form-grid">' +
-          '<div><label>الاسم الكامل</label><input id="regName" required placeholder="مثال: الشيخ أحمد"></div>' +
-          '<div><label>الكود (اتركه فارغاً للتوليد التلقائي)</label><input id="regCode" inputmode="numeric" placeholder="مثال: 500"></div>' +
-          '<div><label>كلمة السر (اتركها فارغة = الكود مرتين)</label><input id="regPass" placeholder="اختياري"></div>' +
-        '</div>' +
-        '<p class="muted" style="margin-top:-6px">مهم: احفظ الكود وكلمة السر بعد الإنشاء — لا يوجد استرجاع ذاتي.</p>' +
-        '<div class="actions"><button type="submit" class="btn gold big">إنشاء الحساب</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>' +
-      '</form>' +
-    '</div>',
-    'confirm'
-  );
-  modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
-  document.getElementById('regTeacherForm').onsubmit = async function(ev){
+/* ===== تغيير كلمة السر ===== */
+function openChangePasswordModal(){
+  if(!session)return;
+  const acc=accounts.find(a=>String(a.id)===String(session.id));
+  if(!acc){toast('الحساب غير موجود','error');return}
+  openModal('<div class="modal-head"><h2>تغيير كلمة السر</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="changePassForm"><div class="form-grid"><div><label>كلمة السر الحالية</label><input id="cpOld" type="password" required autocomplete="current-password"></div><div><label>كلمة السر الجديدة</label><input id="cpNew" type="password" required minlength="4" autocomplete="new-password"></div><div><label>تأكيد كلمة السر الجديدة</label><input id="cpConfirm" type="password" required minlength="4" autocomplete="new-password"></div></div><p class="muted" style="margin-top:-6px">سيتم تغيير كلمة السر لحسابك الحالي فقط.</p><div class="actions"><button type="submit" class="btn gold big">حفظ كلمة السر</button><button type="button" class="btn secondary" data-close>إلغاء</button></div></form></div>','confirm');
+  modalEl.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
+  $('changePassForm').onsubmit=async ev=>{
     ev.preventDefault();
-    var name = document.getElementById('regName').value.trim();
-    var code = document.getElementById('regCode').value.trim();
-    var pass = document.getElementById('regPass').value.trim();
-    if (!name) { toast('أدخل الاسم', 'error'); return; }
-    if (!loaded) await refresh(true);
-    if (!code) {
-      var taken = new Set(accounts.map(function(a){ return String(a.code); }));
-      var numeric = accounts.map(function(a){ return parseInt(a.code); }).filter(function(n){ return !isNaN(n) && n >= 100; });
-      var maxNum = numeric.length ? Math.max.apply(null, numeric) : 499;
-      var candidate = Math.max(500, maxNum + 1);
-      while (taken.has(String(candidate))) candidate++;
-      code = String(candidate);
-    }
-    if (accounts.some(function(a){ return String(a.code) === String(code); })) {
-      toast('هذا الكود مستخدم، جرّب كوداً آخر', 'error'); return;
-    }
-    if (!pass) pass = code + code;
-    try {
-      var res = await db.from('accounts').insert([{ role: 'teacher', code: code, password: pass, name: name, active: true }]);
-      if (res.error) throw res.error;
-      closeModal();
-      openModal(
-        '<div class="modal-head"><h2>تم إنشاء الحساب</h2><button class="icon-btn" data-close>✕</button></div>' +
-        '<div class="modal-body">' +
-          '<p style="font-size:15px;margin:0 0 12px">احفظ هذه البيانات جيداً:</p>' +
-          '<div class="stu-card" style="background:var(--card)"><div class="stu-info">' +
-            '<div style="font-size:14px;margin-bottom:6px"><b>الاسم:</b> ' + esc(name) + '</div>' +
-            '<div style="font-size:14px;margin-bottom:6px"><b>الكود:</b> <span class="pw-pill">' + esc(code) + '</span></div>' +
-            '<div style="font-size:14px"><b>كلمة السر:</b> <span class="pw-pill">' + esc(pass) + '</span></div>' +
-          '</div></div>' +
-          '<p class="muted" style="margin-top:12px">من الآن يمكنك الدخول من شاشة الترحيب بتبويب «معلم» بهذه البيانات.</p>' +
-          '<div class="actions"><button type="button" class="btn gold" id="doneReg" data-close>تم</button></div>' +
-        '</div>',
-        'confirm'
-      );
-      modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
-      document.getElementById('doneReg').onclick = function(){
-        closeModal();
-        document.getElementById('loginTabTeacher').click();
-        document.getElementById('loginCode').value = code;
-        document.getElementById('loginPass').value = pass;
-      };
-      await refresh(true);
-    } catch (e) {
-      toast('خطأ: ' + e.message, 'error');
-    }
+    const oldP=$('cpOld').value,newP=$('cpNew').value,confirmP=$('cpConfirm').value;
+    if(newP.length<4){toast('كلمة السر الجديدة قصيرة','error');return}
+    if(newP!==confirmP){toast('كلمتا السر غير متطابقتين','error');return}
+    if(newP===oldP){toast('اختر كلمة سر مختلفة','error');return}
+    try{
+      const r1=await db.from('accounts').select('password').eq('id',acc.id).single();
+      if(r1.error)throw r1.error;
+      if(oldP!==String(r1.data.password)){toast('كلمة السر الحالية غير صحيحة','error');return}
+      const r2=await db.from('accounts').update({password:newP}).eq('id',acc.id);
+      if(r2.error)throw r2.error;
+      closeModal();toast('تم تغيير كلمة السر بنجاح');await refresh(true);
+    }catch(e){toast('خطأ: '+e.message,'error')}
   };
 }
 
+/* ===== إنشاء حساب معلم ===== */
+function openRegisterTeacherModal(){
+  openModal('<div class="modal-head"><h2>إنشاء حساب معلم</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="regTeacherForm"><div class="form-grid"><div><label>الاسم الكامل</label><input id="regName" required placeholder="مثال: الشيخ أحمد"></div><div><label>الكود (اتركه فارغاً للتوليد التلقائي)</label><input id="regCode" inputmode="numeric" placeholder="مثال: 500"></div><div><label>كلمة السر (اتركها فارغة = الكود مرتين)</label><input id="regPass" placeholder="اختياري"></div></div><p class="muted" style="margin-top:-6px">مهم: احفظ الكود وكلمة السر بعد الإنشاء — لا يوجد استرجاع ذاتي.</p><div class="actions"><button type="submit" class="btn gold big">إنشاء الحساب</button><button type="button" class="btn secondary" data-close>إلغاء</button></div></form></div>','confirm');
+  modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
+  document.getElementById('regTeacherForm').onsubmit=async function(ev){
+    ev.preventDefault();
+    var name=document.getElementById('regName').value.trim();
+    var code=document.getElementById('regCode').value.trim();
+    var pass=document.getElementById('regPass').value.trim();
+    if(!name){toast('أدخل الاسم','error');return}
+    if(!loaded)await refresh(true);
+    if(!code){
+      var taken=new Set(accounts.map(function(a){return String(a.code)}));
+      var numeric=accounts.map(function(a){return parseInt(a.code)}).filter(function(n){return !isNaN(n)&&n>=100});
+      var maxNum=numeric.length?Math.max.apply(null,numeric):499;
+      var candidate=Math.max(500,maxNum+1);
+      while(taken.has(String(candidate)))candidate++;
+      code=String(candidate);
+    }
+    if(accounts.some(function(a){return String(a.code)===String(code)})){toast('هذا الكود مستخدم، جرّب كوداً آخر','error');return}
+    if(!pass)pass=code+code;
+    try{
+      var res=await db.from('accounts').insert([{role:'teacher',code:code,password:pass,name:name,active:true}]);
+      if(res.error)throw res.error;
+      closeModal();
+      openModal('<div class="modal-head"><h2>تم إنشاء الحساب</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><p style="font-size:15px;margin:0 0 12px">احفظ هذه البيانات جيداً:</p><div class="stu-card" style="background:var(--card)"><div class="stu-info"><div style="font-size:14px;margin-bottom:6px"><b>الاسم:</b> '+esc(name)+'</div><div style="font-size:14px;margin-bottom:6px"><b>الكود:</b> <span class="pw-pill">'+esc(code)+'</span></div><div style="font-size:14px"><b>كلمة السر:</b> <span class="pw-pill">'+esc(pass)+'</span></div></div></div><p class="muted" style="margin-top:12px">من الآن يمكنك الدخول من شاشة الترحيب بتبويب «معلم» بهذه البيانات.</p><div class="actions"><button type="button" class="btn gold" id="doneReg" data-close>تم</button></div></div>','confirm');
+      modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
+      document.getElementById('doneReg').onclick=function(){
+        closeModal();
+        document.getElementById('loginTabTeacher').click();
+        document.getElementById('loginCode').value=code;
+        document.getElementById('loginPass').value=pass;
+      };
+      await refresh(true);
+    }catch(e){toast('خطأ: '+e.message,'error')}
+  };
+}
+
+/* ===== إضافة / تعديل تقارير التسميع + الأداء التجويدي ===== */
+function buildSharedFields(report){
+  const list=myStudents().slice();
+  let curCode=report&&report.student_code?String(report.student_code):'';
+  if(report&&!curCode){const m=list.find(s=>s.name===report.student);if(m)curCode=String(m.code)}
+  if(report&&curCode&&!list.some(s=>String(s.code)===curCode)){list.push({code:curCode,name:report.student||''})}
+  const opts=list.map(s=>'<option value="'+esc(s.code)+'"'+(String(s.code)===curCode?' selected':'')+'>'+esc(s.name)+(s.code?' ('+esc(s.code)+')':'')+'</option>').join('');
+  return '<div class="form-grid">'+
+    '<div><label>الطالب</label><select id="studentPick" required><option value="">— اختر الطالب —</option>'+opts+'</select></div>'+
+    '<div><label>اسم الشيخ</label><input id="sheikhName" required value="'+esc(report?report.sheikh:(session?session.name:''))+'"></div>'+
+    '<div><label>التاريخ</label><input id="reportDate" type="date" required value="'+esc(report?report.date:todayStr())+'"></div>'+
+    '<div><label>الجزء</label><select id="juzSelect" required></select></div>'+
+    '<div><label>الصفحات (من - إلى)</label><input id="pageNumber" type="text" inputmode="numeric" placeholder="مثال: 1-10 أو 5 إلى 8" value="'+esc(report&&report.page_number?report.page_number:'')+'"></div>'+
+    '<div><label>الآية / الآيات</label><input id="ayahNumber" placeholder="مثال: 1-5 أو 255" value="'+esc(report&&report.ayah_number?report.ayah_number:'')+'"></div>'+
+    '</div>'+
+    '<div class="surah-box" id="surahChipsBox" hidden>'+
+      '<div class="surah-top"><label>السور المقروءة (اختياري)</label><div class="surah-quick">'+
+        '<button type="button" class="btn secondary small" id="wholeJuzBtn">الجزء كامل</button>'+
+        '<button type="button" class="btn secondary small" id="allSurahsBtn">تحديد الكل</button>'+
+      '</div></div>'+
+      '<div class="surah-chips" id="surahChips"></div>'+
+      '<div class="muted" id="surahHint" style="margin-top:6px"></div>'+
+    '</div>'+
+    '<div style="margin-bottom:12px"><label>سور أخرى / نطاق حر (اختياري)</label><input id="surahExtra" placeholder="مثال: من سورة الحج إلى النور، أو تسميع أول الجزء فقط" value="'+esc(report&&report.surah_name&&report.juz&&report.juz==='أكثر من جزء'?report.surah_name:'')+'"></div>';
+}
+function buildSectionHTML(prefix,title,cats,report){
+  const gradeOpts=['ممتاز','جيد جداً','جيد','يحتاج تركيز'].map(g=>'<option value="'+g+'"'+(report&&report.grade===g?' selected':'')+'>'+g+'</option>').join('');
+  return '<div class="card" style="background:var(--card2);margin-bottom:14px;padding:14px;border-radius:18px" id="'+prefix+'_section">'+
+    '<h3 style="margin:0 0 10px;color:var(--gold2)">'+esc(title)+'</h3>'+
+    '<div class="form-grid"><div><label>التقدير العام</label><select id="'+prefix+'_grade"><option value="">— اختر التقدير —</option>'+gradeOpts+'</select></div></div>'+
+    '<label>جدول الأخطاء</label>'+
+    '<div style="overflow-x:auto"><table id="'+prefix+'_errorsTable"><thead><tr><th>التصنيف</th><th>الموضع / الكلمة</th><th>العدد</th><th>ملاحظات</th><th>حذف</th></tr></thead><tbody></tbody></table></div>'+
+    '<button type="button" class="btn secondary small" id="'+prefix+'_addErrorRow">+ إضافة خطأ</button>'+
+    '<div style="margin-top:12px"><label>المطلوب للمرة القادمة</label><textarea id="'+prefix+'_nextRequired" placeholder="مثال: حفظ سورة الملك من الآية 1 إلى 10">'+esc(report?report.next_required||'':'')+'</textarea></div>'+
+  '</div>';
+}
+function collectShared(juz){
+  const extra=$('surahExtra').value.trim();
+  let surahText='';
+  if(juz==='أكثر من جزء'){
+    if(!extra)return {error:'اكتب السور أو النطاق في خانة سور أخرى / نطاق حر'};
+    surahText=extra;
+  } else {
+    const arr=[...selectedSurahs];
+    if(arr.length&&extra)surahText=arr.join('، ')+'، '+extra;
+    else if(arr.length)surahText=arr.join('، ');
+    else if(extra)surahText=extra;
+    else surahText='الجزء كامل';
+  }
+  return {surahText,surahJuz:juz+' - '+surahText,page:$('pageNumber').value.trim(),ayah:$('ayahNumber').value.trim()};
+}
+function collectSection(prefix){
+  const g=document.getElementById(prefix+'_grade');
+  const n=document.getElementById(prefix+'_nextRequired');
+  const tbody=document.querySelector('#'+prefix+'_errorsTable tbody');
+  const errs=collectErrorsFrom(tbody);
+  const grade=g?g.value:'';
+  const next=n?n.value.trim():'';
+  return {grade,next,errors:errs,hasData:!!(grade||next||errs.length)};
+}
+function bindSectionButtons(prefix,cats){
+  const b=document.getElementById(prefix+'_addErrorRow');
+  if(b)b.onclick=()=>{addErrorRowTo(document.querySelector('#'+prefix+'_errorsTable tbody'),cats);saveDraft()};
+}
 function editReport(id){const r=myReports().find(x=>String(x.id)===String(id));if(r)openReportModal(r)}
 function openReportModal(report=null){
   if(!report&&!myStudents().length){toast('أضف طلابك أولاً من تبويب الطلاب','error');setTab('students');return}
   editingId=report?String(report.id):null;
   selectedSurahs=new Set();
-  const tt=report?'تعديل التقرير':'إضافة تقرير تسميع';
-  const opts=myStudents().map(s=>'<option value="'+esc(s.code)+'">'+esc(s.name)+' ('+esc(s.code)+')</option>').join('');
-  openModal('<div class="modal-head"><h2>'+tt+'</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="reportForm"><div class="form-grid"><div><label>الطالب</label><select id="studentPick" required><option value="">— اختر الطالب —</option>'+opts+'</select></div><div><label>اسم الشيخ</label><input id="sheikhName" required value="'+esc(session?session.name:'')+'"></div><div><label>التاريخ</label><input id="reportDate" type="date" required></div><div><label>الجزء</label><select id="juzSelect" required></select></div><div><label>رقم الصفحة</label><input id="pageNumber" type="number" min="1" max="604" placeholder="1 - 604"></div><div><label>الآية / الآيات</label><input id="ayahNumber" placeholder="مثال: 1-5 أو 255"></div><div><label>التقدير العام</label><select id="gradeSelect" required><option value="">— اختر التقدير —</option><option>ممتاز</option><option>جيد جداً</option><option>جيد</option><option>يحتاج تركيز</option></select></div></div><div class="surah-box" id="surahChipsBox" hidden><div class="surah-top"><label>السور المقروءة (اختياري)</label><div class="surah-quick"><button type="button" class="btn secondary small" id="wholeJuzBtn">الجزء كامل</button><button type="button" class="btn secondary small" id="allSurahsBtn">تحديد الكل</button></div></div><div class="surah-chips" id="surahChips"></div><div class="muted" id="surahHint" style="margin-top:6px"></div></div><div style="margin-bottom:12px"><label>سور أخرى / نطاق حر (اختياري)</label><input id="surahExtra" placeholder="مثال: من سورة الحج إلى النور، أو تسميع أول الجزء فقط"></div><label>جدول الأخطاء</label><div style="overflow-x:auto"><table id="errorsTable"><thead><tr><th>التصنيف</th><th>الموضع / الكلمة</th><th>العدد</th><th>ملاحظات</th><th>حذف</th></tr></thead><tbody></tbody></table></div><button type="button" id="addErrorRow" class="btn secondary small">+ إضافة خطأ</button><div style="margin-top:12px"><label>المطلوب للمرة القادمة</label><textarea id="nextRequired" placeholder="مثال: حفظ سورة الملك من الآية 1 إلى 10"></textarea></div><div class="actions"><button type="submit" class="btn gold big">'+(report?'حفظ التعديلات':'حفظ التقرير')+'</button><button type="button" class="btn secondary" data-close>إلغاء</button>'+(report?'':'<button type="button" class="btn secondary" id="clearDraftBtn">مسح المسودة</button>')+'</div></form></div>');
+  const isEdit=!!report;
+  const rType=report&&report.report_type==='tajweed'?'tajweed':'recitation';
+
+  let body;
+  if(isEdit){
+    const cats=rType==='tajweed'?TAJ_CATS:REC_CATS;
+    body='<form id="reportForm">'+
+      buildSharedFields(report)+
+      buildSectionHTML('ed',rType==='tajweed'?'الأداء التجويدي':'تقرير التسميع',cats,report)+
+      '<div class="actions"><button type="submit" class="btn gold big">حفظ التعديلات</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>'+
+      '</form>';
+  } else {
+    body='<form id="reportForm">'+
+      '<p class="muted" style="margin-top:0">املأ البيانات المشتركة، ثم تقرير التسميع و/أو الأداء التجويدي. اترك القسم الفارغ إذا لم يوجد تقييم.</p>'+
+      buildSharedFields(null)+
+      '<hr style="border-color:var(--border);margin:16px 0">'+
+      buildSectionHTML('r1','تقرير التسميع',REC_CATS,null)+
+      buildSectionHTML('r2','تقرير الأداء التجويدي',TAJ_CATS,null)+
+      '<div class="actions"><button type="submit" class="btn gold big">حفظ التقارير</button><button type="button" class="btn secondary" data-close>إلغاء</button><button type="button" class="btn secondary" id="clearDraftBtn">مسح المسودة</button></div>'+
+      '</form>';
+  }
+  openModal('<div class="modal-head"><h2>'+(isEdit?'تعديل التقرير':'إضافة تقارير')+'</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body">'+body+'</div>');
   modalEl.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
-  $('reportDate').value=todayStr();
-  initJuz();addErrorRow();buildSurahChips();
+
+  initJuz();
   $('juzSelect').onchange=()=>{selectedSurahs.clear();buildSurahChips();saveDraft()};
-  $('addErrorRow').onclick=()=>{addErrorRow();saveDraft()};
   $('wholeJuzBtn').onclick=()=>{selectedSurahs.clear();$('surahExtra').value='';buildSurahChips();saveDraft()};
   $('allSurahsBtn').onclick=()=>{const j=$('juzSelect').value;if(JUZ[j]){selectedSurahs=new Set(JUZ[j]);buildSurahChips();saveDraft()}};
-  if(report){
-    let sc=report.student_code;
-    if(!sc){const m=myStudents().find(s=>s.name===report.student);if(m)sc=String(m.code)}
-    if(sc)$('studentPick').value=sc;
+
+  if(isEdit){
+    if(report.student_code)$('studentPick').value=String(report.student_code);
     $('sheikhName').value=report.sheikh||'';
     $('reportDate').value=report.date||todayStr();
     $('pageNumber').value=report.page_number||'';
     $('ayahNumber').value=report.ayah_number||'';
-    $('gradeSelect').value=report.grade||'';
-    $('nextRequired').value=report.next_required||'';
     let j=report.juz||'',s=(report.surah_name||'').trim(),extra='';
     if(!JUZ[j]&&j!=='أكثر من جزء'){
-      if(report.surah_juz&&report.surah_juz.includes(' - ')){
+      if(report.surah_juz&&report.surah_juz.indexOf(' - ')!==-1){
         const p=report.surah_juz.split(' - ')[0].trim();
         if(JUZ[p]){j=p;if(!s)s=(report.surah_juz.split('سورة ')[1]||'').trim()}else j='أكثر من جزء';
       } else j='أكثر من جزء';
@@ -854,44 +989,61 @@ function openReportModal(report=null){
     $('juzSelect').value=j;
     if(j&&j!=='أكثر من جزء'&&s&&s!=='الجزء كامل'){
       s.split(/[،,]/).map(x=>x.trim().replace(/^سورة\s+/,'')).filter(Boolean).forEach(x=>{
-        if((JUZ[j]||[]).includes(x))selectedSurahs.add(x);else extra=(extra?extra+'، ':'')+x;
+        if((JUZ[j]||[]).indexOf(x)!==-1)selectedSurahs.add(x);else extra=(extra?extra+'، ':'')+x;
       });
     } else if(j==='أكثر من جزء'&&s&&s!=='الجزء كامل') extra=s;
     $('surahExtra').value=extra;
     buildSurahChips();
-    fillErrors(report.errors||[]);
+    const cats=rType==='tajweed'?TAJ_CATS:REC_CATS;
+    fillErrorsTo(document.querySelector('#ed_errorsTable tbody'),cats,report.errors||[]);
+    bindSectionButtons('ed',cats);
   } else {
-    const d=loadDraft();if(d)applyDraft(d);
-    const cb=$('clearDraftBtn');if(cb)cb.onclick=()=>{clearDraft();$('reportForm').reset();$('reportDate').value=todayStr();$('sheikhName').value=session?session.name:'';selectedSurahs.clear();$('surahExtra').value='';buildSurahChips();fillErrors([]);toast('تم مسح المسودة')};
+    buildSurahChips();
+    fillErrorsTo(document.querySelector('#r1_errorsTable tbody'),REC_CATS,null);
+    fillErrorsTo(document.querySelector('#r2_errorsTable tbody'),TAJ_CATS,null);
+    bindSectionButtons('r1',REC_CATS);
+    bindSectionButtons('r2',TAJ_CATS);
+    const d=loadDraft();
+    if(d)applyDraft(d);
+    const cb=$('clearDraftBtn');
+    if(cb)cb.onclick=()=>{clearDraft();$('reportForm').reset();$('reportDate').value=todayStr();$('sheikhName').value=session?session.name:'';selectedSurahs.clear();$('surahExtra').value='';buildSurahChips();fillErrorsTo(document.querySelector('#r1_errorsTable tbody'),REC_CATS,null);fillErrorsTo(document.querySelector('#r2_errorsTable tbody'),TAJ_CATS,null);toast('تم مسح المسودة')};
   }
   bindDraft();
+
   $('reportForm').onsubmit=async ev=>{
     ev.preventDefault();
     const scode=$('studentPick').value;
-    const stu=myStudents().find(s=>String(s.code)===String(scode));
+    const old=isEdit?reports.find(x=>String(x.id)===String(editingId)):null;
+    const stu=myStudents().find(s=>String(s.code)===String(scode))||(old?{name:old.student,code:String(old.student_code||'')}:null);
     if(!stu){toast('اختر الطالب','error');return}
-    const sheikh=$('sheikhName').value.trim(),date=$('reportDate').value,juz=$('juzSelect').value,grade=$('gradeSelect').value,extra=$('surahExtra').value.trim();
-    if(!sheikh||!date||!juz||!grade){toast('املأ الحقول الأساسية','error');return}
-    let surahText='';
-    if(juz==='أكثر من جزء'){
-      if(!extra){toast('اكتب السور أو النطاق في خانة سور أخرى','error');return}
-      surahText=extra;
-    } else {
-      const arr=[...selectedSurahs];
-      if(arr.length&&extra)surahText=arr.join('، ')+'، '+extra;
-      else if(arr.length)surahText=arr.join('، ');
-      else if(extra)surahText=extra;
-      else surahText='الجزء كامل';
-    }
-    const payload={student:stu.name,student_code:String(stu.code),teacher_code:session.code,sheikh,date,juz,surah_name:surahText,surah_juz:juz+' - '+surahText,page_number:$('pageNumber').value?Number($('pageNumber').value):null,ayah_number:$('ayahNumber').value.trim()||null,grade,next_required:$('nextRequired').value.trim(),errors:collectErrors()};
+    const sheikh=$('sheikhName').value.trim(),date=$('reportDate').value,juz=$('juzSelect').value;
+    if(!sheikh||!date||!juz){toast('املأ الحقول الأساسية: الطالب، الشيخ، التاريخ، الجزء','error');return}
+    const shared=collectShared(juz);
+    if(shared.error){toast(shared.error,'error');return}
+    const base={student:stu.name,student_code:String(stu.code),teacher_code:session.code,sheikh,date,juz,surah_name:shared.surahText,surah_juz:shared.surahJuz,page_number:shared.page||null,ayah_number:shared.ayah||null};
     try{
-      let error;
-      if(editingId){
-        ({error}=await db.from('reports').update(payload).eq('id',editingId));
-        if(error)throw error;editingId=null;closeModal();toast('تم تحديث التقرير');await refresh();
-      }else{
-        ({error}=await db.from('reports').insert([payload]));
-        if(error)throw error;clearDraft();closeModal();toast('تم حفظ التقرير');await refresh();
+      if(isEdit){
+        const sec=collectSection('ed');
+        if(!sec.grade){toast('اختر التقدير','error');return}
+        const payload=Object.assign({},base,{grade:sec.grade,next_required:sec.next,errors:sec.errors,report_type:rType});
+        const res=await db.from('reports').update(payload).eq('id',editingId);
+        if(res.error)throw res.error;
+        editingId=null;closeModal();toast('تم تحديث التقرير');await refresh();
+      } else {
+        const s1=collectSection('r1');
+        const s2=collectSection('r2');
+        if(!s1.hasData&&!s2.hasData){toast('املأ تقريراً واحداً على الأقل','error');return}
+        if(s1.hasData&&!s1.grade){toast('اختر تقدير تقرير التسميع','error');return}
+        if(s2.hasData&&!s2.grade){toast('اختر تقدير الأداء التجويدي','error');return}
+        if(s1.hasData){
+          const r=await db.from('reports').insert([Object.assign({},base,{report_type:'recitation',grade:s1.grade,next_required:s1.next,errors:s1.errors})]);
+          if(r.error)throw r.error;
+        }
+        if(s2.hasData){
+          const r=await db.from('reports').insert([Object.assign({},base,{report_type:'tajweed',grade:s2.grade,next_required:s2.next,errors:s2.errors})]);
+          if(r.error)throw r.error;
+        }
+        clearDraft();closeModal();toast('تم حفظ التقارير');await refresh();
       }
     }catch(e){toast('خطأ في الحفظ: '+e.message,'error')}
   };
@@ -903,7 +1055,8 @@ function printReport(id){
   const r=myReports().find(x=>String(x.id)===String(id));if(!r)return;
   const errs=r.errors||[];
   const rows=errs.length?errs.map(e=>'<tr><td>'+esc(e.category)+'</td><td>'+esc(e.place||'—')+'</td><td>'+esc(e.count)+'</td><td>'+esc(e.notes||'—')+'</td></tr>').join(''):'<tr><td colspan="4">لا توجد أخطاء</td></tr>';
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير - '+esc(r.student)+'</title><style>body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111}.h{background:#0b4d5c;color:#fff;padding:18px;border-bottom:6px solid #f5b942;border-radius:12px 12px 0 0}h1{margin:0;font-size:22px}.s{color:#fde68a;margin:4px 0 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b4d5c;color:#fff}.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.g{color:#8a6a00;font-weight:bold}</style></head><body><div class="h"><h1>تقرير تسميع القرآن الكريم</h1><p class="s">تقارير التسميع</p></div><div class="b"><p><b>الطالب:</b> '+esc(r.student)+'</p><p><b>الشيخ:</b> '+esc(r.sheikh)+'</p><p><b>التاريخ:</b> '+esc(r.date)+'</p><p><b>الجزء:</b> '+esc(r.juz||'—')+'</p><p><b>السورة / النطاق:</b> '+esc(formatSurahText(r))+'</p><p><b>الصفحة:</b> '+esc(r.page_number||'—')+'</p><p><b>الآية:</b> '+esc(r.ayah_number||'—')+'</p><p><b>التقدير:</b> '+esc(r.grade||'—')+'</p></div><table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rows+'</tbody></table><div class="b"><p class="g">المطلوب للمرة القادمة</p><p>'+esc(r.next_required||'—')+'</p></div></body></html>';
+  const typeTxt=r.report_type==='tajweed'?'تقرير الأداء التجويدي':'تقرير التسميع';
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير - '+esc(r.student)+'</title><style>body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111}.h{background:#0b4d5c;color:#fff;padding:18px;border-bottom:6px solid #f5b942;border-radius:12px 12px 0 0}h1{margin:0;font-size:22px}.s{color:#fde68a;margin:4px 0 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b4d5c;color:#fff}.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.g{color:#8a6a00;font-weight:bold}</style></head><body><div class="h"><h1>'+esc(typeTxt)+'</h1><p class="s">تقارير التسميع</p></div><div class="b"><p><b>الطالب:</b> '+esc(r.student)+'</p><p><b>الشيخ:</b> '+esc(r.sheikh)+'</p><p><b>التاريخ:</b> '+esc(r.date)+'</p><p><b>الجزء:</b> '+esc(r.juz||'—')+'</p><p><b>السورة / النطاق:</b> '+esc(formatSurahText(r))+'</p><p><b>الصفحات:</b> '+esc(r.page_number||'—')+'</p><p><b>الآية:</b> '+esc(r.ayah_number||'—')+'</p><p><b>التقدير:</b> '+esc(r.grade||'—')+'</p></div><table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rows+'</tbody></table><div class="b"><p class="g">المطلوب للمرة القادمة</p><p>'+esc(r.next_required||'—')+'</p></div></body></html>';
   const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة','error');return}
   w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{w.focus();w.print()},300);
 }
@@ -914,7 +1067,8 @@ function sendWA(id){
   modalEl.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
   $('waGo').onclick=()=>{
     const ph=$('waPhone').value.replace(/\D/g,'');
-    const lines=['تقرير تسميع القرآن','الطالب: '+r.student,'الشيخ: '+r.sheikh,'التاريخ: '+r.date,'الجزء: '+(r.juz||'—'),'السورة/النطاق: '+formatSurahText(r),'الصفحة: '+(r.page_number||'—'),'الآية: '+(r.ayah_number||'—'),'التقدير: '+(r.grade||'—'),'— الأخطاء —'];
+    const typeTxt=r.report_type==='tajweed'?'الأداء التجويدي':'التسميع';
+    const lines=['تقرير '+typeTxt,'الطالب: '+r.student,'الشيخ: '+r.sheikh,'التاريخ: '+r.date,'الجزء: '+(r.juz||'—'),'السورة/النطاق: '+formatSurahText(r),'الصفحات: '+(r.page_number||'—'),'الآية: '+(r.ayah_number||'—'),'التقدير: '+(r.grade||'—'),'— الأخطاء —'];
     (r.errors||[]).forEach(e=>lines.push('• '+e.category+': '+(e.place||'—')+' | العدد: '+(e.count||0)+(e.notes?' | '+e.notes:'')));
     if(!(r.errors||[]).length)lines.push('لا توجد أخطاء مسجلة');
     lines.push('المطلوب للمرة القادمة: '+(r.next_required||'—'));
@@ -928,9 +1082,7 @@ function openStudentModal(stu=null){
   const tt=stu?'تعديل طالب':'إضافة طالب';
   openModal('<div class="modal-head"><h2>'+tt+'</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="studentForm"><div class="form-grid"><div><label>اسم الطالب</label><input id="stuName" required value="'+(stu?esc(stu.name):'')+'"></div><div><label>الكود</label><input id="stuCode" required inputmode="numeric" value="'+(stu?esc(stu.code):'')+'"'+(stu?' readonly':'')+'></div><div><label>كلمة السر</label><input id="stuPass" required value="'+(stu?esc(stu.password):'')+'"></div></div><p class="muted">كلمة السر تلقائياً = الكود مرتين (مثال: 211 ← 211211). يمكنك تعديلها.</p><div class="actions"><button type="submit" class="btn gold big">'+(stu?'حفظ التعديلات':'إضافة الطالب')+'</button><button type="button" class="btn secondary" data-close>إلغاء</button></div></form></div>','confirm');
   modalEl.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
-  if(!stu){
-    $('stuCode').oninput=()=>{const c=$('stuCode').value.trim();$('stuPass').value=c?c+c:''};
-  }
+  if(!stu){$('stuCode').oninput=()=>{const c=$('stuCode').value.trim();$('stuPass').value=c?c+c:''}}
   $('studentForm').onsubmit=async ev=>{
     ev.preventDefault();
     const name=$('stuName').value.trim(),code=$('stuCode').value.trim(),pass=$('stuPass').value.trim();
@@ -971,6 +1123,7 @@ $('avatarBtn').onclick=()=>{$('profileMenu').hidden=!$('profileMenu').hidden};
 document.addEventListener('click',e=>{if(!$('profileMenu').hidden&&!e.target.closest('#profileMenu')&&!e.target.closest('#avatarBtn'))$('profileMenu').hidden=true});
 $('themeDarkBtn').onclick=()=>theme('dark');
 $('themeLightBtn').onclick=()=>theme('light');
+$('pmChangePass').onclick=()=>{$('profileMenu').hidden=true;openChangePasswordModal()};
 $('pmLogout').onclick=logout;
 $('navHome').onclick=()=>setTab('home');
 $('navStudents').onclick=()=>setTab('students');
@@ -1008,548 +1161,5 @@ $('planForm').onsubmit=async e=>{
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
 </script>
-  <script>
-(function(){
-  var logoutBtn = document.getElementById('pmLogout');
-  if (logoutBtn && logoutBtn.parentNode) {
-    var btn = document.createElement('button');
-    btn.className = 'pm-item';
-    btn.id = 'pmChangePass';
-    btn.textContent = 'تغيير كلمة السر';
-    var sep = document.createElement('div');
-    sep.className = 'pm-sep';
-    logoutBtn.parentNode.insertBefore(sep, logoutBtn);
-    logoutBtn.parentNode.insertBefore(btn, logoutBtn);
-  }
-
-  window.openChangePasswordModal = function(){
-    if (typeof session === 'undefined' || !session) return;
-    var acc = accounts.find(function(a){ return String(a.id) === String(session.id); });
-    if (!acc) { toast('الحساب غير موجود', 'error'); return; }
-    openModal(
-      '<div class="modal-head"><h2>تغيير كلمة السر</h2><button class="icon-btn" data-close>✕</button></div>' +
-      '<div class="modal-body">' +
-        '<form id="changePassForm">' +
-          '<div class="form-grid">' +
-            '<div><label>كلمة السر الحالية</label><input id="cpOld" type="password" required autocomplete="current-password" placeholder="أدخل الحالية"></div>' +
-            '<div><label>كلمة السر الجديدة</label><input id="cpNew" type="password" required minlength="4" autocomplete="new-password" placeholder="4 أحرف/أرقام على الأقل"></div>' +
-            '<div><label>تأكيد كلمة السر الجديدة</label><input id="cpConfirm" type="password" required minlength="4" autocomplete="new-password" placeholder="أعد كتابة الجديدة"></div>' +
-          '</div>' +
-          '<p class="muted" style="margin-top:-6px">سيتم تغيير كلمة السر لحسابك الحالي فقط.</p>' +
-          '<div class="actions"><button type="submit" class="btn gold big">حفظ كلمة السر</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>' +
-        '</form>' +
-      '</div>'
-    );
-    modalEl.querySelectorAll('[data-close]').forEach(function(b){ b.onclick = closeModal; });
-    document.getElementById('changePassForm').onsubmit = async function(ev){
-      ev.preventDefault();
-      var oldP = document.getElementById('cpOld').value;
-      var newP = document.getElementById('cpNew').value;
-      var confirmP = document.getElementById('cpConfirm').value;
-      if (newP.length < 4) { toast('كلمة السر الجديدة قصيرة (4 على الأقل)', 'error'); return; }
-      if (newP !== confirmP) { toast('كلمتا السر الجديدتان غير متطابقتين', 'error'); return; }
-      if (newP === oldP) { toast('اختر كلمة سر مختلفة عن الحالية', 'error'); return; }
-      try {
-        var r1 = await db.from('accounts').select('password').eq('id', acc.id).single();
-        if (r1.error) throw r1.error;
-        if (oldP !== String(r1.data.password)) { toast('كلمة السر الحالية غير صحيحة', 'error'); return; }
-        var r2 = await db.from('accounts').update({ password: newP }).eq('id', acc.id);
-        if (r2.error) throw r2.error;
-        closeModal();
-        toast('تم تغيير كلمة السر بنجاح');
-        await refresh(true);
-      } catch (e) {
-        toast('خطأ: ' + e.message, 'error');
-      }
-    };
-  };
-
-  var btn = document.getElementById('pmChangePass');
-  if (btn) {
-    btn.onclick = function(){
-      var pm = document.getElementById('profileMenu');
-      if (pm) pm.hidden = true;
-      window.openChangePasswordModal();
-    };
-  }
-})();
-  </script>
-  <script>
-(function(){
-  // 1) تحويل خانة رقم الصفحة إلى نص يقبل "1-10" أو "5 إلى 8"
-  var apply = function(){
-    var inp = document.getElementById('pageNumber');
-    if (!inp || inp.getAttribute('data-fixed') === '1') return;
-    inp.setAttribute('data-fixed','1');
-    inp.type = 'text';
-    inp.removeAttribute('min');
-    inp.removeAttribute('max');
-    inp.removeAttribute('step');
-    inp.setAttribute('inputmode','numeric');
-    inp.placeholder = 'مثال: 1-10 أو 5 إلى 8';
-    var box = inp.closest('div');
-    if (box) {
-      var lbl = box.querySelector('label');
-      if (lbl) lbl.textContent = 'الصفحات (من - إلى)';
-    }
-  };
-  var mo = new MutationObserver(apply);
-  mo.observe(document.documentElement, {childList:true, subtree:true});
-  apply();
-
-  // 2) السماح بحفظ النطاق كنص بدل ما يتحول NaN
-  var _N = window.Number;
-  if (!window.__numPatched) {
-    window.__numPatched = true;
-    window.Number = function(v){
-      if (typeof v === 'string' && /\d/.test(v) && (/[-–—]/.test(v) || /إلى|الى/.test(v))) {
-        return v.trim();
-      }
-      return _N.apply(this, arguments);
-    };
-    window.Number.prototype = _N.prototype;
-    window.Number.isNaN = _N.isNaN;
-    window.Number.isFinite = _N.isFinite;
-    window.Number.parseInt = _N.parseInt;
-    window.Number.parseFloat = _N.parseFloat;
-  }
-})();
-  </script>
-  <script>
-(function(){
-  var REC_CATS = ['ترددات','أخطاء لغوية','نسيان'];
-  var TAJ_CATS = [
-    'اللحن الجلي',
-    'إتقان المادة النظرية',
-    'أحكام النون الساكنه والتنوين',
-    'المدود',
-    'مخارج الحروف',
-    'صفات الحروف',
-    'القلقلة',
-    'أحكام الميم الساكنه',
-    'التفخيم والترقيق',
-    'الوقف والابتداء',
-    'أحكام اللام',
-    'مراتب القراءة (سرعات)'
-  ];
-  var DRAFT_KEY_V2 = 'noorReportDraftV2';
-  var sharedState = new Set();
-  var draftTimer = null;
-  var editingReportId = null;
-
-  function fillJuzOptions(sel){
-    if(!sel) return;
-    sel.innerHTML = '<option value="">— اختر الجزء —</option>' +
-      Object.keys(JUZ).map(function(j){ return '<option>'+j+'</option>'; }).join('') +
-      '<option value="أكثر من جزء">أكثر من جزء / نطاق حر</option>';
-  }
-
-  function renderSharedChips(){
-    var juzSel = document.getElementById('sh_juz');
-    var box = document.getElementById('sh_surahBox');
-    if(!juzSel || !box) return;
-    var juz = juzSel.value;
-    if(!juz){ box.hidden = true; return; }
-    box.hidden = false;
-    var chipsEl = document.getElementById('sh_surahChips');
-    var hint = document.getElementById('sh_surahHint');
-    if(juz === 'أكثر من جزء'){
-      chipsEl.innerHTML = '';
-      sharedState.clear();
-      hint.textContent = 'اكتب السور أو النطاق في الخانة بالأسفل.';
-      return;
-    }
-    hint.textContent = 'اختر سورة أو أكثر، أو اتركها فارغة لتسجيل "الجزء كامل".';
-    var list = JUZ[juz] || [];
-    chipsEl.innerHTML = list.map(function(s){
-      return '<button type="button" class="surah-chip'+(sharedState.has(s)?' active':'')+'" data-s="'+esc(s)+'">'+esc(s)+'</button>';
-    }).join('');
-    chipsEl.querySelectorAll('.surah-chip').forEach(function(b){
-      b.onclick = function(){
-        var s = b.dataset.s;
-        if(sharedState.has(s)) sharedState.delete(s); else sharedState.add(s);
-        b.classList.toggle('active');
-        scheduleDraft();
-      };
-    });
-  }
-
-  function populateShared(report){
-    var juzSel = document.getElementById('sh_juz');
-    fillJuzOptions(juzSel);
-    sharedState = new Set();
-    var extra = '';
-    var juz = '';
-    var surah = (report && report.surah_name || '').trim();
-    if(report && report.juz){
-      if(JUZ[report.juz] || report.juz === 'أكثر من جزء') juz = report.juz;
-      else juz = 'أكثر من جزء';
-    }
-    if(juz && juz !== 'أكثر من جزء' && surah && surah !== 'الجزء كامل'){
-      surah.split(/[،,]/).map(function(x){ return x.trim().replace(/^سورة\s+/,''); }).filter(Boolean).forEach(function(x){
-        if((JUZ[juz]||[]).indexOf(x) !== -1) sharedState.add(x);
-        else extra = (extra ? extra+'، ' : '') + x;
-      });
-    } else if(juz === 'أكثر من جزء' && surah && surah !== 'الجزء كامل'){
-      extra = surah;
-    }
-    if(juzSel) juzSel.value = juz;
-    var extraEl = document.getElementById('sh_surahExtra');
-    if(extraEl) extraEl.value = extra;
-    renderSharedChips();
-  }
-
-  function collectShared(){
-    var juzSel = document.getElementById('sh_juz');
-    var juz = juzSel ? juzSel.value : '';
-    var extraEl = document.getElementById('sh_surahExtra');
-    var extra = extraEl ? extraEl.value.trim() : '';
-    var surahText = '';
-    if(juz === 'أكثر من جزء'){
-      if(!extra) return {error:'اكتب السور أو النطاق في خانة سور أخرى / نطاق حر'};
-      surahText = extra;
-    } else {
-      var arr = Array.from(sharedState);
-      if(arr.length && extra) surahText = arr.join('، ')+'، '+extra;
-      else if(arr.length) surahText = arr.join('، ');
-      else if(extra) surahText = extra;
-      else surahText = 'الجزء كامل';
-    }
-    var pageEl = document.getElementById('sh_pageNumber');
-    var ayahEl = document.getElementById('sh_ayahNumber');
-    return {
-      juz: juz,
-      surahText: surahText,
-      surahJuz: juz + ' - ' + surahText,
-      page: pageEl ? pageEl.value.trim() : '',
-      ayah: ayahEl ? ayahEl.value.trim() : ''
-    };
-  }
-
-  function gradeOptions(selected){
-    return '<option value="">— اختر التقدير —</option>' +
-      ['ممتاز','جيد جداً','جيد','يحتاج تركيز'].map(function(g){
-        return '<option'+(selected===g?' selected':'')+'>'+g+'</option>';
-      }).join('');
-  }
-
-  function buildSharedHTML(report){
-    var curCode = report && report.student_code ? String(report.student_code) : '';
-    var list = myStudents();
-    if(report && !curCode){
-      var m = list.find(function(s){ return s.name === report.student; });
-      if(m) curCode = String(m.code);
-    }
-    var found = list.some(function(s){ return String(s.code) === curCode; });
-    if(report && !found){
-      list = list.concat([{code: curCode || '', name: report.student || ''}]);
-    }
-    var opts = '<option value="">— اختر الطالب —</option>' + list.map(function(s){
-      return '<option value="'+esc(s.code)+'"'+(String(s.code)===curCode?' selected':'')+'>'+
-        esc(s.name)+(s.code?' ('+esc(s.code)+')':'')+'</option>';
-    }).join('');
-    return '<div class="form-grid">' +
-      '<div><label>الطالب</label><select id="sh_studentPick" required>'+opts+'</select></div>' +
-      '<div><label>اسم الشيخ</label><input id="sh_sheikhName" required value="'+esc(report?report.sheikh:(session?session.name:''))+'"></div>' +
-      '<div><label>التاريخ</label><input id="sh_reportDate" type="date" required value="'+esc(report?report.date:todayStr())+'"></div>' +
-      '<div><label>الجزء</label><select id="sh_juz" required></select></div>' +
-      '<div><label>الصفحات (من - إلى)</label><input id="sh_pageNumber" type="text" inputmode="numeric" placeholder="مثال: 1-10 أو 5 إلى 8" value="'+esc(report?report.page_number||'':'')+'"></div>' +
-      '<div><label>الآية / الآيات</label><input id="sh_ayahNumber" placeholder="مثال: 1-5 أو 255" value="'+esc(report?report.ayah_number||'':'')+'"></div>' +
-      '</div>' +
-      '<div class="surah-box" id="sh_surahBox" hidden>' +
-        '<div class="surah-top"><label>السور المقروءة (اختياري)</label><div class="surah-quick">' +
-          '<button type="button" class="btn secondary small" id="sh_wholeJuzBtn">الجزء كامل</button>' +
-          '<button type="button" class="btn secondary small" id="sh_allSurahsBtn">تحديد الكل</button>' +
-        '</div></div>' +
-        '<div class="surah-chips" id="sh_surahChips"></div>' +
-        '<div class="muted" id="sh_surahHint" style="margin-top:6px"></div>' +
-      '</div>' +
-      '<div style="margin-bottom:12px"><label>سور أخرى / نطاق حر (اختياري)</label><input id="sh_surahExtra" placeholder="مثال: من سورة الحج إلى النور، أو تسميع أول الجزء فقط"></div>';
-  }
-
-  function buildSectionHTML(prefix, title, cats, report){
-    return '<div class="card" id="'+prefix+'_section" style="background:var(--card2);margin-bottom:14px;padding:14px">' +
-      '<h3 style="margin:0 0 10px;color:var(--gold2)">'+esc(title)+'</h3>' +
-      '<div class="form-grid">' +
-        '<div><label>التقدير العام</label><select id="'+prefix+'_grade">'+gradeOptions(report?report.grade:'')+'</select></div>' +
-      '</div>' +
-      '<label>جدول الأخطاء</label>' +
-      '<div style="overflow-x:auto"><table id="'+prefix+'_errorsTable"><thead><tr><th>التصنيف</th><th>الموضع / الكلمة</th><th>العدد</th><th>ملاحظات</th><th>حذف</th></tr></thead><tbody></tbody></table></div>' +
-      '<button type="button" id="'+prefix+'_addErrorRow" class="btn secondary small">+ إضافة خطأ</button>' +
-      '<div style="margin-top:12px"><label>المطلوب للمرة القادمة</label><textarea id="'+prefix+'_nextRequired" placeholder="مثال: حفظ سورة الملك من الآية 1 إلى 10">'+esc(report?report.next_required||'':'')+'</textarea></div>' +
-      '</div>';
-  }
-
-  function addErrorRowFor(prefix, cats, data){
-    var tb = document.querySelector('#'+prefix+'_errorsTable tbody');
-    if(!tb) return;
-    var tr = document.createElement('tr');
-    var options = cats.slice();
-    if(data && data.category && options.indexOf(data.category) === -1) options.push(data.category);
-    tr.innerHTML = '<td><select>'+options.map(function(c){ return '<option>'+esc(c)+'</option>'; }).join('')+'</select></td>' +
-      '<td><input placeholder="الكلمة / الآية"></td>' +
-      '<td><input type="number" min="0" placeholder="0"></td>' +
-      '<td><input placeholder="ملاحظة"></td>' +
-      '<td><button type="button" class="btn danger small">حذف</button></td>';
-    var els = tr.querySelectorAll('select,input');
-    if(data){
-      els[0].value = data.category || options[0];
-      els[1].value = data.place || '';
-      els[2].value = (data.count !== undefined && data.count !== null) ? data.count : '';
-      els[3].value = data.notes || '';
-    }
-    tr.querySelector('button').onclick = function(){ tr.remove(); scheduleDraft(); };
-    tb.appendChild(tr);
-  }
-
-  function fillErrorsFor(prefix, cats, list){
-    var tb = document.querySelector('#'+prefix+'_errorsTable tbody');
-    if(!tb) return;
-    tb.innerHTML = '';
-    if(!list || !list.length){ addErrorRowFor(prefix, cats); return; }
-    list.forEach(function(e){ addErrorRowFor(prefix, cats, e); });
-  }
-
-  function collectSection(prefix, cats){
-    var gradeEl = document.getElementById(prefix+'_grade');
-    var nextEl = document.getElementById(prefix+'_nextRequired');
-    var grade = gradeEl ? gradeEl.value : '';
-    var next = nextEl ? nextEl.value.trim() : '';
-    var rows = Array.from(document.querySelectorAll('#'+prefix+'_errorsTable tbody tr'));
-    var errors = rows.map(function(tr){
-      var el = tr.querySelectorAll('select,input');
-      return {
-        category: el[0] ? el[0].value : '',
-        place: el[1] ? el[1].value.trim() : '',
-        count: el[2] ? Math.max(0, Number(el[2].value) || 0) : 0,
-        notes: el[3] ? el[3].value.trim() : ''
-      };
-    }).filter(function(e){ return e.place || e.count || e.notes; });
-    var hasData = !!(grade || next || errors.length);
-    return {grade:grade, next:next, errors:errors, hasData:hasData};
-  }
-
-  function setupSection(prefix, cats, report){
-    if(report){
-      var g = document.getElementById(prefix+'_grade'); if(g) g.value = report.grade || '';
-      var n = document.getElementById(prefix+'_nextRequired'); if(n) n.value = report.next_required || '';
-      fillErrorsFor(prefix, cats, report.errors || []);
-    } else {
-      fillErrorsFor(prefix, cats, []);
-    }
-    var addBtn = document.getElementById(prefix+'_addErrorRow');
-    if(addBtn) addBtn.onclick = function(){ addErrorRowFor(prefix, cats); scheduleDraft(); };
-    var sec = document.getElementById(prefix+'_section');
-    if(sec){
-      sec.addEventListener('input', scheduleDraft);
-      sec.addEventListener('change', scheduleDraft);
-    }
-  }
-
-  function collectDraftSection(prefix){
-    var sec = document.getElementById(prefix+'_section');
-    if(!sec) return null;
-    var grade = document.getElementById(prefix+'_grade');
-    var next = document.getElementById(prefix+'_nextRequired');
-    var rows = Array.from(document.querySelectorAll('#'+prefix+'_errorsTable tbody tr')).map(function(tr){
-      var el = tr.querySelectorAll('select,input');
-      return {
-        category: el[0] ? el[0].value : '',
-        place: el[1] ? el[1].value : '',
-        count: el[2] ? el[2].value : '',
-        notes: el[3] ? el[3].value : ''
-      };
-    });
-    return {grade: grade ? grade.value : '', next: next ? next.value : '', errors: rows};
-  }
-
-  function collectDraftShared(){
-    var el = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
-    return {
-      student: el('sh_studentPick'), sheikh: el('sh_sheikhName'), date: el('sh_reportDate'),
-      juz: el('sh_juz'), page: el('sh_pageNumber'), ayah: el('sh_ayahNumber'),
-      extra: el('sh_surahExtra'), surahs: Array.from(sharedState)
-    };
-  }
-
-  function saveDraftV2(){
-    if(editingReportId) return;
-    if(!document.getElementById('reportsAddForm')) return;
-    var d = {shared: collectDraftShared(), r1: collectDraftSection('r1'), r2: collectDraftSection('r2')};
-    try{ localStorage.setItem(DRAFT_KEY_V2, JSON.stringify(d)); }catch(e){}
-  }
-
-  function scheduleDraft(){
-    clearTimeout(draftTimer);
-    draftTimer = setTimeout(saveDraftV2, 300);
-  }
-
-  function loadDraftV2(){
-    try{ return JSON.parse(localStorage.getItem(DRAFT_KEY_V2) || 'null'); }catch(e){ return null; }
-  }
-
-  function applyDraftSection(prefix, cats, sec){
-    if(!document.getElementById(prefix+'_section')) return;
-    var g = document.getElementById(prefix+'_grade'); if(g) g.value = sec.grade || '';
-    var n = document.getElementById(prefix+'_nextRequired'); if(n) n.value = sec.next || '';
-    var tb = document.querySelector('#'+prefix+'_errorsTable tbody');
-    if(!tb) return;
-    tb.innerHTML = '';
-    var rows = sec.errors || [];
-    if(!rows.length){ addErrorRowFor(prefix, cats); return; }
-    rows.forEach(function(e){ addErrorRowFor(prefix, cats, e); });
-  }
-
-  function applyDraftV2(d){
-    if(!d) return;
-    try{
-      if(d.shared){
-        var s = d.shared;
-        var setVal = function(id, v){ var e = document.getElementById(id); if(e) e.value = v || ''; };
-        setVal('sh_studentPick', s.student);
-        setVal('sh_sheikhName', s.sheikh);
-        setVal('sh_reportDate', s.date);
-        setVal('sh_pageNumber', s.page);
-        setVal('sh_ayahNumber', s.ayah);
-        setVal('sh_surahExtra', s.extra);
-        var juzSel = document.getElementById('sh_juz');
-        if(juzSel) juzSel.value = s.juz || '';
-        sharedState = new Set(s.surahs || []);
-        renderSharedChips();
-      }
-      if(d.r1) applyDraftSection('r1', REC_CATS, d.r1);
-      if(d.r2) applyDraftSection('r2', TAJ_CATS, d.r2);
-      toast('تم استرجاع المسودة السابقة','info');
-    }catch(e){}
-  }
-
-  function setupShared(){
-    var juzSel = document.getElementById('sh_juz');
-    if(juzSel){
-      juzSel.onchange = function(){ sharedState.clear(); renderSharedChips(); scheduleDraft(); };
-    }
-    var whole = document.getElementById('sh_wholeJuzBtn');
-    if(whole) whole.onclick = function(){
-      sharedState.clear();
-      var ex = document.getElementById('sh_surahExtra'); if(ex) ex.value = '';
-      renderSharedChips(); scheduleDraft();
-    };
-    var all = document.getElementById('sh_allSurahsBtn');
-    if(all) all.onclick = function(){
-      var j = juzSel ? juzSel.value : '';
-      if(JUZ[j]){ sharedState = new Set(JUZ[j]); renderSharedChips(); scheduleDraft(); }
-    };
-    var sec = document.getElementById('sh_section');
-    if(sec){
-      sec.addEventListener('input', scheduleDraft);
-      sec.addEventListener('change', scheduleDraft);
-    }
-  }
-
-  function openReportModal(report){
-    if(!session) return;
-    if(!report && !myStudents().length){
-      toast('أضف طلابك أولاً من تبويب الطلاب','error');
-      setTab('students');
-      return;
-    }
-    editingReportId = report ? String(report.id) : null;
-    var isEdit = !!report;
-    var reportType = report && report.report_type === 'tajweed' ? 'tajweed' : 'recitation';
-    var headTitle = isEdit
-      ? ('تعديل ' + (reportType === 'tajweed' ? 'الأداء التجويدي' : 'تقرير التسميع'))
-      : 'إضافة تقارير';
-    var bodyHTML = '';
-    if(isEdit){
-      var cats = reportType === 'tajweed' ? TAJ_CATS : REC_CATS;
-      bodyHTML = '<form id="editReportForm">' +
-        '<div id="sh_section">' + buildSharedHTML(report) + '</div>' +
-        buildSectionHTML('ed', reportType === 'tajweed' ? 'الأداء التجويدي' : 'تقرير التسميع', cats, report) +
-        '<div class="actions"><button type="submit" class="btn gold big">حفظ التعديلات</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>' +
-        '</form>';
-    } else {
-      bodyHTML = '<form id="reportsAddForm">' +
-        '<p class="muted" style="margin-top:0">املأ البيانات المشتركة، ثم تقرير التسميع و/أو الأداء التجويدي. اترك القسم الفارغ إذا لم يوجد تقييم.</p>' +
-        '<div id="sh_section">' + buildSharedHTML(null) + '</div>' +
-        '<hr style="border-color:var(--border);margin:18px 0">' +
-        buildSectionHTML('r1', 'تقرير التسميع', REC_CATS, null) +
-        buildSectionHTML('r2', 'تقرير الأداء التجويدي', TAJ_CATS, null) +
-        '<div class="actions"><button type="submit" class="btn gold big">حفظ التقارير</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>' +
-        '</form>';
-    }
-    openModal('<div class="modal-head"><h2>'+esc(headTitle)+'</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body">'+bodyHTML+'</div>');
-    modalEl.querySelectorAll('[data-close]').forEach(function(b){ b.onclick = closeModal; });
-
-    fillJuzOptions(document.getElementById('sh_juz'));
-    populateShared(report || null);
-    setupShared();
-
-    if(isEdit){
-      setupSection('ed', reportType === 'tajweed' ? TAJ_CATS : REC_CATS, report);
-      document.getElementById('editReportForm').onsubmit = async function(ev){
-        ev.preventDefault();
-        var studentCode = document.getElementById('sh_studentPick').value;
-        var stu = myStudents().find(function(s){ return String(s.code) === String(studentCode); });
-        var old = (myReports() || []).find(function(x){ return String(x.id) === String(editingReportId); });
-        var sheikh = document.getElementById('sh_sheikhName').value.trim();
-        var date = document.getElementById('sh_reportDate').value;
-        var juz = document.getElementById('sh_juz').value;
-        if(!sheikh || !date || !juz){ toast('املأ الحقول الأساسية','error'); return; }
-        var shared = collectShared();
-        if(shared.error){ toast(shared.error,'error'); return; }
-        var sec = collectSection('ed', reportType === 'tajweed' ? TAJ_CATS : REC_CATS);
-        if(!sec.grade){ toast('اختر التقدير','error'); return; }
-        var studentName = stu ? stu.name : (old ? old.student : '');
-        var studentCodeVal = stu ? String(stu.code) : (old ? String(old.student_code || '') : '');
-        if(!studentName){ toast('اختر الطالب','error'); return; }
-        var payload = {
-          student: studentName,
-          student_code: studentCodeVal,
-          teacher_code: session.code,
-          sheikh: sheikh,
-          date: date,
-          juz: juz,
-          surah_name: shared.surahText,
-          surah_juz: shared.surahJuz,
-          page_number: shared.page || null,
-          ayah_number: shared.ayah || null,
-          grade: sec.grade,
-          next_required: sec.next,
-          errors: sec.errors,
-          report_type: reportType
-        };
-        try{
-          var res = await db.from('reports').update(payload).eq('id', editingReportId);
-          if(res.error) throw res.error;
-          closeModal();
-          toast('تم تحديث التقرير');
-          await refresh();
-        }catch(e){ toast('خطأ: '+e.message,'error'); }
-      };
-    } else {
-      setupSection('r1', REC_CATS, null);
-      setupSection('r2', TAJ_CATS, null);
-      var d = loadDraftV2();
-      if(d) applyDraftV2(d);
-      document.getElementById('reportsAddForm').onsubmit = async function(ev){
-        ev.preventDefault();
-        var studentCode = document.getElementById('sh_studentPick').value;
-        var stu = myStudents().find(function(s){ return String(s.code) === String(studentCode); });
-        if(!stu){ toast('اختر الطالب','error'); return; }
-        var sheikh = document.getElementById('sh_sheikhName').value.trim();
-        var date = document.getElementById('sh_reportDate').value;
-        var juz = document.getElementById('sh_juz').value;
-        if(!sheikh || !date || !juz){ toast('املأ الحقول الأساسية','error'); return; }
-        var shared = collectShared();
-        if(shared.error){ toast(shared.error,'error'); return; }
-        var sec1 = collectSection('r1', REC_CATS);
-        var sec2 = collectSection('r2', TAJ_CATS);
-        if(!sec1.hasData && !sec2.hasData){ toast('املأ تقريراً واحداً على الأقل','error'); return; }
-        if(sec1.hasData && !sec1.grade){ toast('اختر تقدير تقرير التسميع','error'); return; }
-        if(sec2.hasData && !sec2.grade){ toast('اختر تقدير الأداء التجويدي','error'); return; }
-        var base = {
-          student: stu.name,
-          student_code: String(stu.code),
-          teacher_code: sess
 </body>
 </html>
