@@ -427,6 +427,7 @@ const JUZ={
 const REC_CATS=['ترددات','أخطاء لغوية','نسيان'];
 const TAJ_CATS=['اللحن الجلي','إتقان المادة النظرية','أحكام النون الساكنه والتنوين','المدود','مخارج الحروف','صفات الحروف','القلقلة','أحكام الميم الساكنه','التفخيم والترقيق','الوقف والابتداء','أحكام اللام','مراتب القراءة (سرعات)'];
 const CAT_COLORS=['#0f5f70','#f5b942','#22c55e','#38bdf8','#a78bfa','#f472b6','#fb7185','#f97316','#eab308','#84cc16','#14b8a6','#60a5fa','#c084fc','#f43f5e','#fdba74','#818cf8'];
+const PRINT_FIX='*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}';
 
 const I={
 book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
@@ -646,7 +647,6 @@ function attForStudent(code){
   const base=h+l+g;
   return {h,l,g,e,total:arr.length,pct:base?Math.round((h+l)/base*100):null};
 }
-
 function attClasses(st){
   if(st==='حاضر')return 'on-present';
   if(st==='متأخر')return 'on-late';
@@ -714,6 +714,99 @@ function markAllPresent(){
   renderAttendanceTab();
 }
 
+/* ===== PDF موحد ===== */
+function normType(x){return (x&&x.report_type==='tajweed')?'tajweed':'recitation'}
+function sharedKey(r){
+  const surah=(r&&r.surah_name)?String(r.surah_name).trim():'';
+  const ayah=(r&&r.ayah_number)?String(r.ayah_number).trim():'';
+  return [(r.student_code||''),(r.date||''),(r.juz||''),surah,(r.page_number||''),ayah].join('|');
+}
+function findSibling(r){
+  const list=myReports(),k=sharedKey(r),t=normType(r);
+  for(const x of list){
+    if(String(x.id)===String(r.id))continue;
+    if(normType(x)===t)continue;
+    if(sharedKey(x)===k)return x;
+  }
+  return null;
+}
+function rowsHtml(errs){
+  errs=errs||[];
+  if(!errs.length)return '<tr><td colspan="4">لا توجد أخطاء مسجلة</td></tr>';
+  return errs.map(e=>'<tr><td>'+esc(e.category)+'</td><td>'+esc(e.place||'—')+'</td><td>'+esc(e.count)+'</td><td>'+esc(e.notes||'—')+'</td></tr>').join('');
+}
+function pdfSectionHtml(title,rep){
+  return '<div class="sec">'
+    +'<div class="sec-head"><span class="sec-title">'+esc(title)+'</span>'
+    +(rep.grade?'<span class="gr">'+esc(rep.grade)+'</span>':'')
+    +'</div>'
+    +'<table><thead><tr><th>التصنيف</th><th>الموضع / الكلمة</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rowsHtml(rep.errors)+'</tbody></table>'
+    +'<div class="nx"><b>المطلوب للمرة القادمة:</b> '+esc(rep.next_required||'—')+'</div>'
+    +'</div>';
+}
+function buildUnified(rec,taj){
+  const base=rec||taj;
+  let body='';
+  if(rec)body+=pdfSectionHtml('تقرير التسميع',rec);
+  if(taj)body+=pdfSectionHtml('تقرير الأداء التجويدي',taj);
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+    +'<title>تقرير موحّد - '+esc(base.student)+'</title><style>'
+    +PRINT_FIX
+    +'body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111;background:#fff}'
+    +'.h{background:#0b4d5c;color:#fff;padding:18px;border-bottom:6px solid #f5b942;border-radius:12px 12px 0 0}'
+    +'h1{margin:0;font-size:22px}.s{color:#fde68a;margin:4px 0 0;font-size:13px}'
+    +'.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.b p{margin:6px 0}'
+    +'.sec{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:16px;page-break-inside:avoid}'
+    +'.sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #0b4d5c;padding-bottom:8px;margin-bottom:10px}'
+    +'.sec-title{font-weight:bold;color:#0b4d5c;font-size:17px}'
+    +'.gr{background:#fef3c7;color:#92400e;border:1px solid #fde68a;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:bold}'
+    +'table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b4d5c;color:#fff}'
+    +'.nx{margin-top:12px;background:#fffbe6;border:1px solid #f5b942;border-radius:10px;padding:10px 12px}'
+    +'</style></head><body>'
+    +'<div class="h"><h1>تقرير تسميع القرآن الكريم</h1><p class="s">تقرير موحّد — التسميع والأداء التجويدي</p></div>'
+    +'<div class="b">'
+    +'<p><b>الطالب:</b> '+esc(base.student)+'</p>'
+    +'<p><b>الشيخ:</b> '+esc(base.sheikh)+'</p>'
+    +'<p><b>التاريخ:</b> '+esc(base.date)+'</p>'
+    +'<p><b>الجزء:</b> '+esc(base.juz||'—')+'</p>'
+    +'<p><b>السورة / النطاق:</b> '+esc(formatSurahText(base))+'</p>'
+    +'<p><b>الصفحات:</b> '+esc(base.page_number||'—')+'</p>'
+    +'<p><b>الآية:</b> '+esc(base.ayah_number||'—')+'</p>'
+    +'</div>'+body+'</body></html>';
+}
+function printSingle(r){
+  const typeTxt=normType(r)==='tajweed'?'تقرير الأداء التجويدي':'تقرير التسميع';
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير - '+esc(r.student)+'</title>'
+    +'<style>'
+    +PRINT_FIX
+    +'body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111;background:#fff}'
+    +'.h{background:#0b4d5c;color:#fff;padding:18px;border-bottom:6px solid #f5b942;border-radius:12px 12px 0 0}'
+    +'h1{margin:0;font-size:22px}.s{color:#fde68a;margin:4px 0 0;font-size:13px}'
+    +'table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b4d5c;color:#fff}'
+    +'.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.g{color:#8a6a00;font-weight:bold}'
+    +'</style></head>'
+    +'<body><div class="h"><h1>'+esc(typeTxt)+'</h1><p class="s">تقارير التسميع</p></div>'
+    +'<div class="b"><p><b>الطالب:</b> '+esc(r.student)+'</p><p><b>الشيخ:</b> '+esc(r.sheikh)+'</p><p><b>التاريخ:</b> '+esc(r.date)+'</p>'
+    +'<p><b>الجزء:</b> '+esc(r.juz||'—')+'</p><p><b>السورة / النطاق:</b> '+esc(formatSurahText(r))+'</p>'
+    +'<p><b>الصفحات:</b> '+esc(r.page_number||'—')+'</p><p><b>الآية:</b> '+esc(r.ayah_number||'—')+'</p>'
+    +'<p><b>التقدير:</b> '+esc(r.grade||'—')+'</p></div>'
+    +'<table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rowsHtml(r.errors)+'</tbody></table>'
+    +'<div class="b"><p class="g">المطلوب للمرة القادمة</p><p>'+esc(r.next_required||'—')+'</p></div></body></html>';
+  const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة','error');return}
+  w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{w.focus();w.print()},300);
+}
+function printReport(id){
+  const r=myReports().find(x=>String(x.id)===String(id));
+  if(!r)return;
+  const sib=findSibling(r);
+  if(!sib){printSingle(r);return}
+  const rec=normType(r)==='recitation'?r:sib;
+  const taj=normType(r)==='tajweed'?r:sib;
+  const html=buildUnified(rec,taj);
+  const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة لطباعة PDF','error');return}
+  w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{w.focus();w.print()},300);
+}
+
 const gCls=g=>g==='ممتاز'?'done':g==='جيد جداً'?'grade':g==='جيد'?'pending':'late';
 const stCls=s=>s==='منجز'?'done':s==='متأخر'?'late':'pending';
 function reportCard(r,opt={}){
@@ -725,7 +818,8 @@ function reportCard(r,opt={}){
   if(r.ayah_number)chips+='<span class="chip">'+I.ayah+'آية '+hl(r.ayah_number,q)+'</span>';
   if(r.date)chips+='<span class="chip">'+I.cal+hl(r.date,q)+'</span>';
   const rows=errs.length?errs.map(e=>'<tr><td>'+esc(e.category)+'</td><td>'+esc(e.place||'—')+'</td><td>'+esc(e.count)+'</td><td>'+esc(e.notes||'—')+'</td></tr>').join(''):'<tr><td colspan="4">لا توجد أخطاء مسجلة</td></tr>';
-  const acts=act?'<button class="btn gold small" onclick="printReport(\''+r.id+'\')">'+I.pdf+'PDF</button><button class="btn green small" onclick="sendWA(\''+r.id+'\')">'+I.wa+'واتساب</button><button class="btn secondary small" onclick="editReport(\''+r.id+'\')">'+I.pen+'تعديل</button><button class="btn danger small" onclick="delReport(\''+r.id+'\')">'+I.trash+'حذف</button>':'';
+  const sib=act?findSibling(r):null;
+  const acts=act?'<button class="btn gold small" onclick="printReport(\''+r.id+'\')">'+I.pdf+(sib?'PDF موحّد':'PDF')+'</button><button class="btn green small" onclick="sendWA(\''+r.id+'\')">'+I.wa+'واتساب</button><button class="btn secondary small" onclick="editReport(\''+r.id+'\')">'+I.pen+'تعديل</button><button class="btn danger small" onclick="delReport(\''+r.id+'\')">'+I.trash+'حذف</button>':'';
   return '<article class="card report-card"><div class="report-summary"><div style="min-width:0"><div class="report-title"><h3>'+hl(r.student,q)+'</h3>'+typeBadge+(r.grade?'<span class="badge '+gCls(r.grade)+'">'+esc(r.grade)+'</span>':'')+'</div><div class="chips">'+chips+'</div></div><div class="report-side"><span class="badge">'+I.user+'الشيخ: '+hl(r.sheikh,q)+'</span></div></div>'+(open?'<div class="report-details"><div style="overflow-x:auto"><table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="next-box"><strong>المطلوب للمرة القادمة:</strong> '+esc(r.next_required||'—')+'</div></div>':'')+'<div class="actions"><button class="btn secondary small" onclick="toggleReport(\''+r.id+'\')">'+(open?'إخفاء التفاصيل':'عرض التفاصيل')+'</button>'+acts+'</div></article>';
 }
 function toggleReport(id){const k=String(id);expanded.has(k)?expanded.delete(k):expanded.add(k);renderAll()}
@@ -775,14 +869,12 @@ function renderTeacherReports(){
 function byPeriod(list){if(period==='all')return list;const days=period==='week'?7:30,cut=Date.now()-days*864e5;return list.filter(r=>{const t=new Date(r.date?r.date+'T00:00:00':(r.created_at||'')).getTime();return t>=cut})}
 const destroyC=k=>{if(charts[k]){charts[k].destroy();delete charts[k]}};
 function chartDefaults(){Chart.defaults.font.family="'Cairo',Tahoma,sans-serif";Chart.defaults.color=cssVar('--muted')||'#8fb0ba';Chart.defaults.borderColor=cssVar('--border')||'rgba(255,255,255,.08)'}
-
 function catTotals(list){
   const m={};
   list.forEach(r=>(r.errors||[]).forEach(e=>{const k=e.category||'غير مصنف';m[k]=(m[k]||0)+(Number(e.count)||0)}));
   const labels=Object.keys(m);
   return {labels,values:labels.map(k=>m[k]),colors:labels.map((_,i)=>CAT_COLORS[i%CAT_COLORS.length])};
 }
-
 function renderTeacherStats(){
   const R=myReports(),P=myPlans();
   const list=byPeriod(R);
@@ -821,14 +913,14 @@ function renderStudentAttendance(){
   const att=attForStudent(session.code);
   const recs=myAttendance().filter(a=>String(a.student_code)===String(session.code)).slice(0,10);
   const pctTxt=att.pct===null?'—':att.pct+'%';
-  let html='<div class="card"><h2>الحضور والغياب</h2>'+
-    '<div class="chips" style="gap:8px">'+
-    '<span class="badge done">حاضر: '+att.h+'</span>'+
-    '<span class="badge grade">متأخر: '+att.l+'</span>'+
-    '<span class="badge late">غائب: '+att.g+'</span>'+
-    '<span class="badge pending">مستأذن: '+att.e+'</span>'+
-    '<span class="badge">نسبة الحضور: '+pctTxt+'</span>'+
-    '</div>';
+  let html='<div class="card"><h2>الحضور والغياب</h2>'
+    +'<div class="chips" style="gap:8px">'
+    +'<span class="badge done">حاضر: '+att.h+'</span>'
+    +'<span class="badge grade">متأخر: '+att.l+'</span>'
+    +'<span class="badge late">غائب: '+att.g+'</span>'
+    +'<span class="badge pending">مستأذن: '+att.e+'</span>'
+    +'<span class="badge">نسبة الحضور: '+pctTxt+'</span>'
+    +'</div>';
   if(recs.length){
     html+='<div style="margin-top:12px">'+recs.map(a=>{
       const cls=a.status==='حاضر'?'done':a.status==='متأخر'?'grade':a.status==='غائب'?'late':'pending';
@@ -1176,16 +1268,6 @@ function openReportModal(report=null){
 
 async function delReport(id){if(!await confirmModal('حذف التقرير','هل تريد حذف هذا التقرير نهائياً؟'))return;try{const{error}=await db.from('reports').delete().eq('id',id);if(error)throw error;toast('تم الحذف');await refresh()}catch(e){toast('خطأ: '+e.message,'error')}}
 
-function printReport(id){
-  const r=myReports().find(x=>String(x.id)===String(id));if(!r)return;
-  const errs=r.errors||[];
-  const rows=errs.length?errs.map(e=>'<tr><td>'+esc(e.category)+'</td><td>'+esc(e.place||'—')+'</td><td>'+esc(e.count)+'</td><td>'+esc(e.notes||'—')+'</td></tr>').join(''):'<tr><td colspan="4">لا توجد أخطاء</td></tr>';
-  const typeTxt=r.report_type==='tajweed'?'تقرير الأداء التجويدي':'تقرير التسميع';
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير - '+esc(r.student)+'</title><style>body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111}.h{background:#0b4d5c;color:#fff;padding:18px;border-bottom:6px solid #f5b942;border-radius:12px 12px 0 0}h1{margin:0;font-size:22px}.s{color:#fde68a;margin:4px 0 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b4d5c;color:#fff}.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.g{color:#8a6a00;font-weight:bold}</style></head><body><div class="h"><h1>'+esc(typeTxt)+'</h1><p class="s">تقارير التسميع</p></div><div class="b"><p><b>الطالب:</b> '+esc(r.student)+'</p><p><b>الشيخ:</b> '+esc(r.sheikh)+'</p><p><b>التاريخ:</b> '+esc(r.date)+'</p><p><b>الجزء:</b> '+esc(r.juz||'—')+'</p><p><b>السورة / النطاق:</b> '+esc(formatSurahText(r))+'</p><p><b>الصفحات:</b> '+esc(r.page_number||'—')+'</p><p><b>الآية:</b> '+esc(r.ayah_number||'—')+'</p><p><b>التقدير:</b> '+esc(r.grade||'—')+'</p></div><table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rows+'</tbody></table><div class="b"><p class="g">المطلوب للمرة القادمة</p><p>'+esc(r.next_required||'—')+'</p></div></body></html>';
-  const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة','error');return}
-  w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{w.focus();w.print()},300);
-}
-
 function sendWA(id){
   const r=myReports().find(x=>String(x.id)===String(id));if(!r)return;
   openModal('<div class="modal-head"><h2>إرسال عبر واتساب</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><label>رقم الواتساب مع كود الدولة (اتركه فارغاً للإرسال بدون رقم)</label><input id="waPhone" inputmode="tel" placeholder="مثال: 9627xxxxxxxx"><div class="actions"><button class="btn green" id="waGo">إرسال</button><button class="btn secondary" data-close>إلغاء</button></div></div>','confirm');
@@ -1288,121 +1370,6 @@ $('planForm').onsubmit=async e=>{
 </script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
-</script>
-  <script>
-(function(){
-  function normType(x){ return (x && x.report_type === 'tajweed') ? 'tajweed' : 'recitation'; }
-  function sharedKey(r){
-    var surah = (r && r.surah_name) ? String(r.surah_name).trim() : '';
-    var ayah = (r && r.ayah_number) ? String(r.ayah_number).trim() : '';
-    return [ (r.student_code||''), (r.date||''), (r.juz||''), surah, (r.page_number||''), ayah ].join('|');
-  }
-  function allMine(){ try { return (typeof myReports === 'function') ? myReports() : []; } catch(e){ return []; } }
-  function findSibling(r){
-    var list = allMine(), k = sharedKey(r), t = normType(r);
-    for (var i = 0; i < list.length; i++){
-      var x = list[i];
-      if (String(x.id) === String(r.id)) continue;
-      if (normType(x) === t) continue;
-      if (sharedKey(x) === k) return x;
-    }
-    return null;
-  }
-  function E(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(s){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]; }); }
-  function fmtSurah(r){
-    try { if (typeof formatSurahText === 'function') return formatSurahText(r); } catch(e){}
-    return (r && (r.surah_name || r.surah_juz)) || '—';
-  }
-  function rowsHtml(errs){
-    errs = errs || [];
-    if (!errs.length) return '<tr><td colspan="4">لا توجد أخطاء مسجلة</td></tr>';
-    return errs.map(function(e){
-      return '<tr><td>'+E(e.category)+'</td><td>'+E(e.place||'—')+'</td><td>'+E(e.count)+'</td><td>'+E(e.notes||'—')+'</td></tr>';
-    }).join('');
-  }
-  function sectionHtml(title, rep){
-    return '<div class="sec">'
-      + '<div class="sec-head"><span class="sec-title">'+E(title)+'</span>'
-      + (rep.grade ? '<span class="gr">'+E(rep.grade)+'</span>' : '')
-      + '</div>'
-      + '<table><thead><tr><th>التصنيف</th><th>الموضع / الكلمة</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rowsHtml(rep.errors)+'</tbody></table>'
-      + '<div class="nx"><b>المطلوب للمرة القادمة:</b> '+E(rep.next_required||'—')+'</div>'
-      + '</div>';
-  }
-  function buildUnified(rec, taj){
-    var base = rec || taj;
-    var body = '';
-    if (rec) body += sectionHtml('تقرير التسميع', rec);
-    if (taj) body += sectionHtml('تقرير الأداء التجويدي', taj);
-    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
-      + '<title>تقرير موحّد - '+E(base.student)+'</title><style>'
-      + 'body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111;background:#fff}'
-      + '.h{background:#0b4d5c;color:#fff;padding:18px;border-bottom:6px solid #f5b942;border-radius:12px 12px 0 0}'
-      + 'h1{margin:0;font-size:22px}.s{color:#fde68a;margin:4px 0 0;font-size:13px}'
-      + '.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.b p{margin:6px 0}'
-      + '.sec{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:16px;page-break-inside:avoid}'
-      + '.sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #0b4d5c;padding-bottom:8px;margin-bottom:10px}'
-      + '.sec-title{font-weight:bold;color:#0b4d5c;font-size:17px}'
-      + '.gr{background:#fef3c7;color:#92400e;border:1px solid #fde68a;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:bold}'
-      + 'table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b4d5c;color:#fff}'
-      + '.nx{margin-top:12px;background:#fffbe6;border:1px solid #f5b942;border-radius:10px;padding:10px 12px}'
-      + '</style></head><body>'
-      + '<div class="h"><h1>تقرير تسميع القرآن الكريم</h1><p class="s">تقرير موحّد — التسميع والأداء التجويدي</p></div>'
-      + '<div class="b">'
-      + '<p><b>الطالب:</b> '+E(base.student)+'</p>'
-      + '<p><b>الشيخ:</b> '+E(base.sheikh)+'</p>'
-      + '<p><b>التاريخ:</b> '+E(base.date)+'</p>'
-      + '<p><b>الجزء:</b> '+E(base.juz||'—')+'</p>'
-      + '<p><b>السورة / النطاق:</b> '+E(fmtSurah(base))+'</p>'
-      + '<p><b>الصفحات:</b> '+E(base.page_number||'—')+'</p>'
-      + '<p><b>الآية:</b> '+E(base.ayah_number||'—')+'</p>'
-      + '</div>' + body + '</body></html>';
-  }
-  function printSingle(r){
-    var typeTxt = normType(r)==='tajweed' ? 'تقرير الأداء التجويدي' : 'تقرير التسميع';
-    var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير - '+E(r.student)+'</title>'
-      + '<style>body{font-family:Tahoma,Arial;direction:rtl;padding:24px;color:#111}.h{background:#0b4d5c;color:#fff;padding:18px;border-bottom:6px solid #f5b942;border-radius:12px 12px 0 0}h1{margin:0;font-size:22px}.s{color:#fde68a;margin:4px 0 0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:8px;text-align:right}th{background:#0b4d5c;color:#fff}.b{border:1px solid #ddd;border-radius:12px;padding:14px;margin-top:14px}.g{color:#8a6a00;font-weight:bold}</style></head>'
-      + '<body><div class="h"><h1>'+E(typeTxt)+'</h1><p class="s">تقارير التسميع</p></div>'
-      + '<div class="b"><p><b>الطالب:</b> '+E(r.student)+'</p><p><b>الشيخ:</b> '+E(r.sheikh)+'</p><p><b>التاريخ:</b> '+E(r.date)+'</p>'
-      + '<p><b>الجزء:</b> '+E(r.juz||'—')+'</p><p><b>السورة / النطاق:</b> '+E(fmtSurah(r))+'</p>'
-      + '<p><b>الصفحات:</b> '+E(r.page_number||'—')+'</p><p><b>الآية:</b> '+E(r.ayah_number||'—')+'</p>'
-      + '<p><b>التقدير:</b> '+E(r.grade||'—')+'</p></div>'
-      + '<table><thead><tr><th>التصنيف</th><th>الموضع</th><th>العدد</th><th>ملاحظات</th></tr></thead><tbody>'+rowsHtml(r.errors)+'</tbody></table>'
-      + '<div class="b"><p class="g">المطلوب للمرة القادمة</p><p>'+E(r.next_required||'—')+'</p></div></body></html>';
-    var w = window.open('', '_blank');
-    if (!w) { try { toast('اسمح بالنوافذ المنبثقة','error'); } catch(e){} return; }
-    w.document.open(); w.document.write(html); w.document.close();
-    setTimeout(function(){ w.focus(); w.print(); }, 300);
-  }
-  window.printReport = function(id){
-    var list = allMine();
-    var r = null;
-    for (var i=0;i<list.length;i++){ if (String(list[i].id) === String(id)) { r = list[i]; break; } }
-    if (!r) return;
-    var sib = findSibling(r);
-    if (!sib) { printSingle(r); return; }
-    var rec = normType(r)==='recitation' ? r : sib;
-    var taj = normType(r)==='tajweed' ? r : sib;
-    var html = buildUnified(rec, taj);
-    var w = window.open('', '_blank');
-    if (!w) { try { toast('اسمح بالنوافذ المنبثقة لطباعة PDF','error'); } catch(e){} return; }
-    w.document.open(); w.document.write(html); w.document.close();
-    setTimeout(function(){ w.focus(); w.print(); }, 300);
-  };
-  if (typeof reportCard === 'function' && !window.__unifiedCardPatched) {
-    window.__unifiedCardPatched = true;
-    var orig = reportCard;
-    reportCard = function(r, opt){
-      var html = orig(r, opt);
-      try {
-        if (opt && opt.act !== false && findSibling(r)) {
-          html = html.replace('PDF</button>', 'PDF موحّد</button>');
-        }
-      } catch(e){}
-      return html;
-    };
-  }
-})();
 </script>
 </body>
 </html>
