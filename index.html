@@ -1375,5 +1375,28 @@ $('planForm').onsubmit=async e=>{
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
 </script>
+  <script>
+(function(){
+  var main=document.getElementById('appMain');
+  if(!main)return;
+  if(document.getElementById('appFooter'))return;
+  var f=document.createElement('footer');
+  f.id='appFooter';
+  f.className='app-footer';
+  f.innerHTML='<div class="app-footer-line"></div>'+
+    'جميع الحقوق محفوظة © 2026 — منصة <b>تقارير التسميع</b><br>'+
+    '<span class="designer-credit">تصميم وتطوير: <b>الأستاذ عمر أحمد الخطيب</b></span>';
+  main.appendChild(f);
+  var s=document.createElement('style');
+  s.textContent='.app-footer{text-align:center;color:var(--muted);font-size:12px;line-height:1.9;padding:18px 10px 26px;margin-top:6px}'+
+    '.app-footer-line{width:60px;height:2px;margin:0 auto 14px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);border-radius:2px}'+
+    '.designer-credit{display:inline-block;margin-top:6px;padding:6px 18px;border:1px solid rgba(245,185,66,.35);border-radius:999px;color:var(--gold2);font-weight:700;font-size:12px;background:rgba(245,185,66,.08);letter-spacing:.2px;transition:all .2s}'+
+    '.designer-credit:hover{background:rgba(245,185,66,.16);border-color:var(--gold2)}'+
+    '.designer-credit b{font-weight:900}'+
+    '[data-theme=light] .designer-credit{color:#8a6a00;border-color:rgba(201,162,39,.45);background:rgba(201,162,39,.12)}'+
+    '[data-theme=light] .designer-credit:hover{background:rgba(201,162,39,.2);border-color:#8a6a00}';
+  document.head.appendChild(s);
+})();
+  </script>
 </body>
 </html>
