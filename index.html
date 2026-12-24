@@ -1485,7 +1485,8 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
     init();
   }
 })();
-  </script><script>
+  </script>
+  <script>
 (function(){
   'use strict';
   var MAX_SIZE = 5 * 1024 * 1024;
@@ -1494,7 +1495,6 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   var editingMaterialId = null;
   var gid = function(id){return document.getElementById(id)};
 
-  function ytId(u){if(!u)return null;var m=String(u).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);return m?m[1]:null}
   function fileSizeStr(b){if(!b)return '';if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB'}
   function typeLabel(t){return t==='file'?'ملف':t==='video'?'فيديو':t==='link'?'رابط':''}
   function typeIcon(t){return t==='file'?'📄':t==='video'?'🎬':t==='link'?'🔗':'📎'}
@@ -1735,19 +1735,38 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
     }
   }
 
-  window.setTab=function(t){
+  // ✅ دالة التبويب المعدّلة (السر هنا)
+  function newSetTab(t){
     activeTab=t;
     document.querySelectorAll('#teacherTabs .tab-btn').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t)});
-    ['home','students','reports','plans','attendance','library','stats'].forEach(function(x){var el=gid('tab-'+x);if(el)el.hidden=(x!==t)});
+    ['home','students','reports','plans','attendance','library','stats'].forEach(function(x){
+      var el=gid('tab-'+x);
+      if(el)el.hidden=(x!==t);
+    });
     if(t==='stats')requestAnimationFrame(renderTeacherStats);
     if(t==='attendance')requestAnimationFrame(renderAttendanceTab);
     if(t==='library'){loadMaterials().then(function(){renderLibrary()})}
     updateNav();
-  };
+  }
+  window.setTab=newSetTab;
+
+  // ✅ ربط كل الأزرار (بما فيها الجديد) بالدالة الصحيحة
+  function bindTabs(){
+    document.querySelectorAll('#teacherTabs .tab-btn').forEach(function(b){
+      b.onclick=function(){window.setTab(b.dataset.tab)};
+    });
+    ['navHome','navStudents','navReports','navStats'].forEach(function(id){
+      var el=gid(id);
+      if(el)el.onclick=function(){
+        var map={navHome:'home',navStudents:'students',navReports:'reports',navStats:'stats'};
+        window.setTab(map[id]);
+      };
+    });
+  }
 
   var _origRenderAll=window.renderAll;
   window.renderAll=function(){
-    _origRenderAll();
+    if(_origRenderAll)_origRenderAll();
     if(session){
       if(session.role==='teacher'&&activeTab==='library')renderLibrary();
       if(session.role==='student')renderStudentLibrary();
@@ -1756,7 +1775,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 
   var _origRefresh=window.refresh;
   window.refresh=async function(silent){
-    await _origRefresh(silent);
+    if(_origRefresh)await _origRefresh(silent);
     await loadMaterials();
     if(session){
       if(session.role==='teacher'&&activeTab==='library')renderLibrary();
@@ -1765,12 +1784,14 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   };
 
   function init(){
-    injectStyles();injectUI();
+    injectStyles();
+    injectUI();
+    bindTabs(); // ⬅️ هنا نربط الأزرار بعد إضافة زر المكتبة
     loadMaterials().then(function(){if(session)window.renderAll()});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
   else init();
 })();
-    </script>
+</script>
 </body>
 </html>
