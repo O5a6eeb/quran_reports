@@ -1486,5 +1486,292 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   }
 })();
   </script>
+  <script>
+(function(){
+  'use strict';
+  var MAX_SIZE = 5 * 1024 * 1024;
+  var ALLOWED_MIMES = ['application/pdf','image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','audio/ogg','audio/wav'];
+  var materials = [];
+  var editingMaterialId = null;
+  var gid = function(id){return document.getElementById(id)};
+
+  function ytId(u){if(!u)return null;var m=String(u).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);return m?m[1]:null}
+  function fileSizeStr(b){if(!b)return '';if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB'}
+  function typeLabel(t){return t==='file'?'ملف':t==='video'?'فيديو':t==='link'?'رابط':''}
+  function typeIcon(t){return t==='file'?'📄':t==='video'?'🎬':t==='link'?'🔗':'📎'}
+  function scopeLabel(m){if(m.scope==='general')return 'عام';if(m.scope==='plan')return 'مقرر: '+(m.target_name||'—');if(m.scope==='student')return 'طالب: '+(m.target_name||'—');return ''}
+
+  async function loadMaterials(){
+    try{
+      var res=await db.from('materials').select('*').order('created_at',{ascending:false});
+      if(res.error)throw res.error;
+      materials=res.data||[];
+    }catch(e){console.error('loadMaterials',e)}
+  }
+
+  function myMaterials(){
+    if(!session||session.role!=='teacher')return [];
+    return materials.filter(function(m){return m.teacher_code===session.code});
+  }
+
+  function visibleMaterials(){
+    if(!session||session.role!=='student')return [];
+    var tc=session.teacher_code;if(!tc)return [];
+    var myPlans=(typeof plans!=='undefined'&&plans)?plans.filter(function(p){return String(p.student_code)===String(session.code)}):[];
+    var ids={};myPlans.forEach(function(p){ids[String(p.id)]=true});
+    return materials.filter(function(m){
+      if(m.teacher_code!==tc)return false;
+      if(m.scope==='general')return true;
+      if(m.scope==='student'&&String(m.target_code)===String(session.code))return true;
+      if(m.scope==='plan'&&ids[String(m.target_code)])return true;
+      return false;
+    });
+  }
+
+  function materialCard(m,editable){
+    var icon=typeIcon(m.type);
+    var size=m.file_size?' • '+fileSizeStr(m.file_size):'';
+    var scope=scopeLabel(m);
+    var actions=editable
+      ?'<button class="btn gold small" onclick="window.__matView(\''+m.id+'\')">'+(m.type==='file'?'تحميل':'فتح')+'</button>'
+        +'<button class="btn secondary small" onclick="window.__matEdit(\''+m.id+'\')">تعديل</button>'
+        +'<button class="btn danger small" onclick="window.__matDelete(\''+m.id+'\')">حذف</button>'
+      :'<button class="btn gold small" onclick="window.__matView(\''+m.id+'\')">'+(m.type==='file'?'تحميل':'فتح')+'</button>';
+    return '<div class="mat-card">'
+      +'<div class="mat-head">'
+      +'<div class="mat-icon">'+icon+'</div>'
+      +'<div class="mat-info">'
+      +'<div class="mat-title">'+esc(m.title)+'</div>'
+      +(m.description?'<div class="mat-desc">'+esc(m.description)+'</div>':'')
+      +'<div class="mat-meta">'
+      +'<span class="badge">'+esc(typeLabel(m.type))+'</span>'
+      +(scope?'<span class="badge">'+esc(scope)+'</span>':'')
+      +(m.category?'<span class="badge">'+esc(m.category)+'</span>':'')
+      +(size?'<span class="muted">'+esc(size.slice(3))+'</span>':'')
+      +'</div>'
+      +'</div>'
+      +'</div>'
+      +'<div class="mat-actions">'+actions+'</div>'
+      +'</div>';
+  }
+
+  function renderLibrary(){
+    var el=gid('libraryList');if(!el)return;
+    var list=myMaterials();
+    el.innerHTML=list.length?list.map(function(m){return materialCard(m,true)}).join(''):'<p class="empty">لا توجد مواد في المكتبة بعد. اضغط «+ إضافة مادة» للبدء.</p>';
+  }
+
+  function renderStudentLibrary(){
+    var el=gid('studentLibrary');if(!el)return;
+    var list=visibleMaterials();
+    el.innerHTML='<div class="card"><h2>المكتبة والمواد</h2>'
+      +(list.length?list.map(function(m){return materialCard(m,false)}).join(''):'<p class="empty">لا توجد مواد متاحة حالياً.</p>')
+      +'</div>';
+  }
+
+  function openMaterialModal(material){
+    editingMaterialId=material?String(material.id):null;
+    var isEdit=!!material;
+    var currentType=material?material.type:'file';
+    var currentScope=material?material.scope:'general';
+    var myPlansList=(typeof plans!=='undefined'&&plans)?plans.filter(function(p){return p.teacher_code===session.code}):[];
+    var myStudentsList=(typeof myStudents==='function')?myStudents():[];
+    var planOpts=myPlansList.map(function(p){return '<option value="'+esc(p.id)+'"'+(material&&material.scope==='plan'&&String(material.target_code)===String(p.id)?' selected':'')+'>'+esc(p.student+' — '+p.title)+'</option>'}).join('');
+    var studentOpts=myStudentsList.map(function(s){return '<option value="'+esc(s.code)+'"'+(material&&material.scope==='student'&&String(material.target_code)===String(s.code)?' selected':'')+'>'+esc(s.name)+' ('+esc(s.code)+')</option>'}).join('');
+
+    openModal(
+      '<div class="modal-head"><h2>'+(isEdit?'تعديل المادة':'إضافة مادة')+'</h2><button class="icon-btn" data-close>✕</button></div>'
+      +'<div class="modal-body"><form id="materialForm">'
+      +'<div class="form-grid">'
+      +'<div><label>العنوان *</label><input id="matTitle" required value="'+(material?esc(material.title):'')+'" placeholder="مثال: شرح أحكام المدود"></div>'
+      +'<div><label>التصنيف (اختياري)</label><input id="matCategory" value="'+(material&&material.category?esc(material.category):'')+'" placeholder="تجويد / تسميع"></div>'
+      +'</div>'
+      +'<div style="margin-bottom:12px"><label>الوصف (اختياري)</label><textarea id="matDesc" placeholder="وصف مختصر للمادة">'+(material&&material.description?esc(material.description):'')+'</textarea></div>'
+      +'<div class="form-grid"><div><label>النوع</label><select id="matType">'
+      +'<option value="file"'+(currentType==='file'?' selected':'')+'>ملف (PDF / صورة / صوت)</option>'
+      +'<option value="video"'+(currentType==='video'?' selected':'')+'>فيديو (يوتيوب)</option>'
+      +'<option value="link"'+(currentType==='link'?' selected':'')+'>رابط خارجي</option>'
+      +'</select></div></div>'
+      +'<div id="matFileBox" style="margin-bottom:12px'+(currentType!=='file'?'display:none':'')+'">'
+      +'<label>الملف'+(material&&material.file_name?' (الحالي: '+esc(material.file_name)+')':'')+'</label>'
+      +'<input type="file" id="matFile" accept="application/pdf,image/*,audio/*">'
+      +'<p class="muted">PDF، صور، صوت — حجم أقصى 5 ميجا</p>'
+      +'</div>'
+      +'<div id="matUrlBox" style="margin-bottom:12px'+(currentType==='file'?'display:none':'')+'">'
+      +'<label>الرابط'+(currentType==='video'?' (رابط يوتيوب)':'')+'</label>'
+      +'<input id="matUrl" value="'+(material&&material.url?esc(material.url):'')+'" placeholder="'+(currentType==='video'?'https://youtube.com/watch?v=...':'https://...')+'">'
+      +'</div>'
+      +'<div class="form-grid"><div><label>النطاق</label><select id="matScope">'
+      +'<option value="general"'+(currentScope==='general'?' selected':'')+'>عام (كل طلابي)</option>'
+      +'<option value="plan"'+(currentScope==='plan'?' selected':'')+'>لمقرر معيّن</option>'
+      +'<option value="student"'+(currentScope==='student'?' selected':'')+'>لطالب معيّن</option>'
+      +'</select></div></div>'
+      +'<div id="matScopeBox" style="margin-bottom:12px'+(currentScope==='general'?'display:none':'')+'">'
+      +'<label id="matScopeLabel">'+(currentScope==='plan'?'اختر المقرر':'اختر الطالب')+'</label>'
+      +'<select id="matScopeTarget">'+(currentScope==='plan'?planOpts:studentOpts)+'</select>'
+      +'</div>'
+      +'<div class="actions"><button type="submit" class="btn gold big">'+(isEdit?'حفظ التعديلات':'إضافة المادة')+'</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>'
+      +'</form></div>',
+      'confirm'
+    );
+    modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
+
+    var typeSel=gid('matType'),fileBox=gid('matFileBox'),urlBox=gid('matUrlBox'),urlInp=gid('matUrl');
+    typeSel.onchange=function(){
+      var t=typeSel.value;
+      fileBox.style.display=t==='file'?'':'none';
+      urlBox.style.display=t==='file'?'none':'';
+      urlInp.placeholder=t==='video'?'https://youtube.com/watch?v=...':'https://...';
+    };
+    var scopeSel=gid('matScope'),scopeBox=gid('matScopeBox'),scopeLabel=gid('matScopeLabel'),scopeTarget=gid('matScopeTarget');
+    scopeSel.onchange=function(){
+      var s=scopeSel.value;
+      scopeBox.style.display=s==='general'?'none':'';
+      scopeLabel.textContent=s==='plan'?'اختر المقرر':'اختر الطالب';
+      if(s==='plan')scopeTarget.innerHTML=planOpts||'<option value="">— لا يوجد مقررات —</option>';
+      else if(s==='student')scopeTarget.innerHTML=studentOpts||'<option value="">— لا يوجد طلاب —</option>';
+    };
+
+    gid('materialForm').onsubmit=async function(ev){
+      ev.preventDefault();
+      var title=gid('matTitle').value.trim();
+      if(!title){toast('أدخل العنوان','error');return}
+      var type=typeSel.value,scope=scopeSel.value;
+      var category=gid('matCategory').value.trim(),desc=gid('matDesc').value.trim();
+      var targetCode=null,targetName=null;
+      if(scope!=='general'){
+        var sel=gid('matScopeTarget');
+        if(!sel.value){toast('اختر '+(scope==='plan'?'المقرر':'الطالب'),'error');return}
+        targetCode=sel.value;targetName=sel.options[sel.selectedIndex].text;
+      }
+      try{
+        var payload={teacher_code:session.code,title:title,description:desc||null,type:type,scope:scope,target_code:targetCode,target_name:targetName,category:category||null};
+        if(type==='file'){
+          var fileInp=gid('matFile');
+          if(!(isEdit&&!fileInp.files.length)){
+            if(!fileInp.files.length){toast('اختر ملفاً','error');return}
+            var file=fileInp.files[0];
+            if(file.size>MAX_SIZE){toast('الملف أكبر من 5 ميجا','error');return}
+            if(ALLOWED_MIMES.indexOf(file.type)===-1){toast('نوع الملف غير مدعوم','error');return}
+            var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+            var path=session.code+'/'+Date.now()+'_'+safe;
+            var upRes=await db.storage.from('materials').upload(path,file,{upsert:false});
+            if(upRes.error)throw upRes.error;
+            var urlRes=db.storage.from('materials').getPublicUrl(path);
+            payload.file_path=path;payload.file_name=file.name;payload.file_size=file.size;payload.file_mime=file.type;payload.url=urlRes.data.publicUrl;
+          }
+        }else{
+          var url=gid('matUrl').value.trim();
+          if(!url){toast('أدخل الرابط','error');return}
+          payload.url=url;
+        }
+        if(isEdit){
+          var res=await db.from('materials').update(payload).eq('id',editingMaterialId);
+          if(res.error)throw res.error;
+          toast('تم تحديث المادة');
+        }else{
+          var res2=await db.from('materials').insert([payload]);
+          if(res2.error)throw res2.error;
+          toast('تمت إضافة المادة');
+        }
+        closeModal();await loadMaterials();renderLibrary();
+      }catch(e){console.error(e);toast('خطأ: '+(e.message||e),'error')}
+    };
+  }
+
+  window.__matView=function(id){var m=materials.find(function(x){return String(x.id)===String(id)});if(m&&m.url)window.open(m.url,'_blank')};
+  window.__matEdit=function(id){var m=materials.find(function(x){return String(x.id)===String(id)});if(m)openMaterialModal(m)};
+  window.__matDelete=async function(id){
+    if(!await confirmModal('حذف المادة','هل تريد حذف هذه المادة نهائياً؟'))return;
+    var m=materials.find(function(x){return String(x.id)===String(id)});if(!m)return;
+    try{
+      if(m.type==='file'&&m.file_path){try{await db.storage.from('materials').remove([m.file_path])}catch(e){}}
+      var res=await db.from('materials').delete().eq('id',id);
+      if(res.error)throw res.error;
+      toast('تم الحذف');
+      await loadMaterials();renderLibrary();renderStudentLibrary();
+    }catch(e){toast('خطأ: '+(e.message||e),'error')}
+  };
+  window.__matAdd=function(){openMaterialModal(null)};
+
+  function injectStyles(){
+    if(gid('matStyles'))return;
+    var s=document.createElement('style');s.id='matStyles';
+    s.textContent='.mat-card{border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card2)}'
+      +'.mat-head{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}'
+      +'.mat-icon{font-size:24px;flex:none;width:44px;height:44px;display:grid;place-items:center;background:rgba(245,185,66,.12);border-radius:12px}'
+      +'.mat-info{flex:1;min-width:0}'
+      +'.mat-title{font-weight:800;font-size:15px;margin-bottom:4px;color:var(--num)}'
+      +'.mat-desc{font-size:12px;color:var(--muted);margin-bottom:6px;line-height:1.6}'
+      +'.mat-meta{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:11px}'
+      +'.mat-meta .badge{font-size:10px;padding:3px 8px}'
+      +'.mat-actions{display:flex;gap:6px;flex-wrap:wrap}';
+    document.head.appendChild(s);
+  }
+
+  function injectUI(){
+    var tt=gid('teacherTabs');
+    if(tt&&!tt.querySelector('[data-tab="library"]')){
+      var btn=document.createElement('button');
+      btn.className='tab-btn';btn.dataset.tab='library';btn.textContent='المكتبة';
+      var statsBtn=tt.querySelector('[data-tab="stats"]');
+      if(statsBtn)tt.insertBefore(btn,statsBtn);else tt.appendChild(btn);
+    }
+    if(!gid('tab-library')){
+      var statsPanel=gid('tab-stats');
+      if(statsPanel&&statsPanel.parentNode){
+        var panel=document.createElement('div');
+        panel.id='tab-library';panel.hidden=true;
+        panel.innerHTML='<div class="card"><div class="section-head"><h2>المكتبة</h2><button class="btn gold" onclick="window.__matAdd()">+ إضافة مادة</button></div>'
+          +'<p class="muted" style="margin-top:-6px">ارفع ملفات (PDF / صور / صوت) وأضف روابط فيديوهات أو روابط خارجية. يمكن ربط المواد بجميع الطلاب أو بمقرر معيّن أو بطالب معيّن.</p>'
+          +'<div id="libraryList"></div></div>';
+        statsPanel.parentNode.insertBefore(panel,statsPanel);
+      }
+    }
+    var sv=gid('studentView');
+    if(sv&&!gid('studentLibrary')){
+      var lib=document.createElement('div');lib.id='studentLibrary';
+      var plansDiv=gid('studentPlans');
+      if(plansDiv&&plansDiv.parentNode===sv)sv.insertBefore(lib,plansDiv);else sv.appendChild(lib);
+    }
+  }
+
+  window.setTab=function(t){
+    activeTab=t;
+    document.querySelectorAll('#teacherTabs .tab-btn').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t)});
+    ['home','students','reports','plans','attendance','library','stats'].forEach(function(x){var el=gid('tab-'+x);if(el)el.hidden=(x!==t)});
+    if(t==='stats')requestAnimationFrame(renderTeacherStats);
+    if(t==='attendance')requestAnimationFrame(renderAttendanceTab);
+    if(t==='library'){loadMaterials().then(function(){renderLibrary()})}
+    updateNav();
+  };
+
+  var _origRenderAll=window.renderAll;
+  window.renderAll=function(){
+    _origRenderAll();
+    if(session){
+      if(session.role==='teacher'&&activeTab==='library')renderLibrary();
+      if(session.role==='student')renderStudentLibrary();
+    }
+  };
+
+  var _origRefresh=window.refresh;
+  window.refresh=async function(silent){
+    await _origRefresh(silent);
+    await loadMaterials();
+    if(session){
+      if(session.role==='teacher'&&activeTab==='library')renderLibrary();
+      if(session.role==='student')renderStudentLibrary();
+    }
+  };
+
+  function init(){
+    injectStyles();injectUI();
+    loadMaterials().then(function(){if(session)window.renderAll()});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();
+  </script>
 </body>
 </html>
