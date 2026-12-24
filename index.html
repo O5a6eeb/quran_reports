@@ -1829,5 +1829,226 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   else init();
 })();
 </script>
+  <script>
+(function(){
+  'use strict';
+  var gid = function(id){return document.getElementById(id)};
+  var SURAHS = [
+    {n:1,name:'الفاتحة',ayah:7},{n:2,name:'البقرة',ayah:286},{n:3,name:'آل عمران',ayah:200},{n:4,name:'النساء',ayah:176},{n:5,name:'المائدة',ayah:120},{n:6,name:'الأنعام',ayah:165},{n:7,name:'الأعراف',ayah:206},{n:8,name:'الأنفال',ayah:75},{n:9,name:'التوبة',ayah:129},{n:10,name:'يونس',ayah:109},{n:11,name:'هود',ayah:123},{n:12,name:'يوسف',ayah:111},{n:13,name:'الرعد',ayah:43},{n:14,name:'إبراهيم',ayah:52},{n:15,name:'الحجر',ayah:99},{n:16,name:'النحل',ayah:128},{n:17,name:'الإسراء',ayah:111},{n:18,name:'الكهف',ayah:110},{n:19,name:'مريم',ayah:98},{n:20,name:'طه',ayah:135},{n:21,name:'الأنبياء',ayah:112},{n:22,name:'الحج',ayah:78},{n:23,name:'المؤمنون',ayah:118},{n:24,name:'النور',ayah:64},{n:25,name:'الفرقان',ayah:77},{n:26,name:'الشعراء',ayah:227},{n:27,name:'النمل',ayah:93},{n:28,name:'القصص',ayah:88},{n:29,name:'العنكبوت',ayah:69},{n:30,name:'الروم',ayah:60},{n:31,name:'لقمان',ayah:34},{n:32,name:'السجدة',ayah:30},{n:33,name:'الأحزاب',ayah:73},{n:34,name:'سبأ',ayah:54},{n:35,name:'فاطر',ayah:45},{n:36,name:'يس',ayah:83},{n:37,name:'الصافات',ayah:182},{n:38,name:'ص',ayah:88},{n:39,name:'الزمر',ayah:75},{n:40,name:'غافر',ayah:85},{n:41,name:'فصلت',ayah:54},{n:42,name:'الشورى',ayah:53},{n:43,name:'الزخرف',ayah:89},{n:44,name:'الدخان',ayah:59},{n:45,name:'الجاثية',ayah:37},{n:46,name:'الأحقاف',ayah:35},{n:47,name:'محمد',ayah:38},{n:48,name:'الفتح',ayah:29},{n:49,name:'الحجرات',ayah:18},{n:50,name:'ق',ayah:45},{n:51,name:'الذاريات',ayah:60},{n:52,name:'الطور',ayah:49},{n:53,name:'النجم',ayah:62},{n:54,name:'القمر',ayah:55},{n:55,name:'الرحمن',ayah:78},{n:56,name:'الواقعة',ayah:96},{n:57,name:'الحديد',ayah:29},{n:58,name:'المجادلة',ayah:22},{n:59,name:'الحشر',ayah:24},{n:60,name:'الممتحنة',ayah:13},{n:61,name:'الصف',ayah:14},{n:62,name:'الجمعة',ayah:11},{n:63,name:'المنافقون',ayah:11},{n:64,name:'التغابن',ayah:18},{n:65,name:'الطلاق',ayah:12},{n:66,name:'التحريم',ayah:12},{n:67,name:'الملك',ayah:30},{n:68,name:'القلم',ayah:52},{n:69,name:'الحاقة',ayah:52},{n:70,name:'المعارج',ayah:44},{n:71,name:'نوح',ayah:28},{n:72,name:'الجن',ayah:28},{n:73,name:'المزمل',ayah:20},{n:74,name:'المدثر',ayah:56},{n:75,name:'القيامة',ayah:40},{n:76,name:'الإنسان',ayah:31},{n:77,name:'المرسلات',ayah:50},{n:78,name:'النبأ',ayah:40},{n:79,name:'النازعات',ayah:46},{n:80,name:'عبس',ayah:42},{n:81,name:'التكوير',ayah:29},{n:82,name:'الانفطار',ayah:19},{n:83,name:'المطففين',ayah:36},{n:84,name:'الانشقاق',ayah:25},{n:85,name:'البروج',ayah:22},{n:86,name:'الطارق',ayah:17},{n:87,name:'الأعلى',ayah:19},{n:88,name:'الغاشية',ayah:26},{n:89,name:'الفجر',ayah:30},{n:90,name:'البلد',ayah:20},{n:91,name:'الشمس',ayah:15},{n:92,name:'الليل',ayah:21},{n:93,name:'الضحى',ayah:11},{n:94,name:'الشرح',ayah:8},{n:95,name:'التين',ayah:8},{n:96,name:'العلق',ayah:19},{n:97,name:'القدر',ayah:5},{n:98,name:'البينة',ayah:8},{n:99,name:'الزلزلة',ayah:8},{n:100,name:'العاديات',ayah:11},{n:101,name:'القارعة',ayah:11},{n:102,name:'التكاثر',ayah:8},{n:103,name:'العصر',ayah:3},{n:104,name:'الهمزة',ayah:9},{n:105,name:'الفيل',ayah:5},{n:106,name:'قريش',ayah:4},{n:107,name:'الماعون',ayah:7},{n:108,name:'الكوثر',ayah:3},{n:109,name:'الكافرون',ayah:6},{n:110,name:'النصر',ayah:3},{n:111,name:'المسد',ayah:5},{n:112,name:'الإخلاص',ayah:4},{n:113,name:'الفلق',ayah:5},{n:114,name:'الناس',ayah:6}
+  ];
+  var RECITERS = [
+    {id:'ar.alafasy',name:'مشاري العفاسي'},
+    {id:'ar.abdulbasitmurattal',name:'عبد الباسط (مرتل)'},
+    {id:'ar.abdurrahmaansudais',name:'عبد الرحمن السديس'},
+    {id:'ar.husary',name:'محمود خليل الحصري'},
+    {id:'ar.minshawi',name:'محمد صديق المنشاوي'},
+    {id:'ar.mahermuaiqly',name:'ماهر المعيقلي'},
+    {id:'ar.shaatree',name:'أبو بكر الشاطري'},
+    {id:'ar.hudhaify',name:'علي الحذيفي'},
+    {id:'ar.ahmedajamy',name:'أحمد بن علي العجمي'},
+    {id:'ar.muhammadayyoub',name:'محمد أيوب'}
+  ];
+  var currentSurah = null;
+  var currentReciter = 'ar.alafasy';
+  var audioEl = null;
+  var playingAyah = null;
+  var LAST_KEY = 'noorLastQuran';
+
+  function surahInfo(n){return SURAHS.find(function(s){return s.n===Number(n)})}
+  function loadLast(){try{return JSON.parse(localStorage.getItem(LAST_KEY)||'null')}catch(e){return null}}
+  function saveLast(s,a){try{localStorage.setItem(LAST_KEY,JSON.stringify({s:s,a:a}))}catch(e){}}
+
+  async function fetchSurah(n,reciter){
+    var textUrl='https://api.alquran.cloud/v1/surah/'+n+'/quran-uthmani';
+    var audioUrl='https://api.alquran.cloud/v1/surah/'+n+'/'+reciter;
+    var results=await Promise.all([
+      fetch(textUrl).then(function(r){return r.json()}),
+      fetch(audioUrl).then(function(r){return r.json()})
+    ]);
+    var textData=results[0],audioData=results[1];
+    if(!textData||!textData.data)throw new Error('فشل تحميل نص السورة');
+    var ayahs=textData.data.ayahs||[];
+    var audios=(audioData&&audioData.data&&audioData.data.ayahs)||[];
+    return ayahs.map(function(a,i){return {number:a.numberInSurah,text:a.text,audio:audios[i]?audios[i].audio:null}});
+  }
+
+  function stopAudio(){
+    if(audioEl){try{audioEl.pause();audioEl.currentTime=0}catch(e){}}
+    playingAyah=null;
+    updatePlayingUI();
+  }
+  function updatePlayingUI(){
+    document.querySelectorAll('.q-ayah').forEach(function(el){
+      var isPlay=playingAyah&&el.getAttribute('data-num')===String(playingAyah);
+      el.classList.toggle('playing',!!isPlay);
+    });
+  }
+  function playAyah(num,audioUrl){
+    if(playingAyah===num){stopAudio();return}
+    stopAudio();
+    if(!audioUrl){toast('لا يوجد صوت لهذه الآية','error');return}
+    audioEl=new Audio(audioUrl);
+    playingAyah=num;
+    updatePlayingUI();
+    audioEl.play().catch(function(){toast('تعذر تشغيل الصوت','error')});
+    audioEl.onended=function(){playingAyah=null;updatePlayingUI()};
+  }
+
+  function renderQuranContent(container){
+    if(!container)return;
+    var opts=SURAHS.map(function(s){return '<option value="'+s.n+'">'+s.n+'. سورة '+s.name+' ('+s.ayah+' آية)</option>'}).join('');
+    var recOpts=RECITERS.map(function(r){return '<option value="'+r.id+'"'+(r.id===currentReciter?' selected':'')+'>'+r.name+'</option>'}).join('');
+    var last=loadLast();
+    container.innerHTML=
+      '<div class="section-head"><h2>المصحف الإلكتروني</h2><button class="btn secondary" onclick="window.__qReload()">تحديث</button></div>'
+      +'<div class="form-grid">'
+      +'<div><label>اختر السورة</label><select id="qSurahSel"><option value="">— اختر السورة —</option>'+opts+'</select></div>'
+      +'<div><label>القارئ</label><select id="qReciterSel">'+recOpts+'</select></div>'
+      +'</div>'
+      +'<div class="actions">'
+      +(last?'<button class="btn gold small" onclick="window.__qContinue()">متابعة آخر قراءة (سورة '+surahInfo(last.s).name+' آية '+last.a+')</button>':'')
+      +'<button class="btn secondary small" onclick="window.__qStop()">إيقاف الصوت</button>'
+      +'</div>'
+      +'<div id="qLoading" style="display:none;text-align:center;padding:20px;color:var(--muted)">جاري تحميل السورة...</div>'
+      +'<div id="qAyahs"></div>';
+    gid('qSurahSel').onchange=function(){var n=Number(gid('qSurahSel').value);if(!n)return;loadSurah(n)};
+    gid('qReciterSel').onchange=function(){currentReciter=gid('qReciterSel').value;if(currentSurah)loadSurah(currentSurah)};
+  }
+
+  async function loadSurah(n){
+    currentSurah=n;
+    var loading=gid('qLoading'),list=gid('qAyahs');
+    if(!loading||!list)return;
+    loading.style.display='block';
+    list.innerHTML='';
+    stopAudio();
+    try{
+      var ayahs=await fetchSurah(n,currentReciter);
+      loading.style.display='none';
+      var s=surahInfo(n);
+      var ayahHtml=ayahs.map(function(a){
+        return '<div class="q-ayah" data-num="'+a.number+'">'
+          +'<div class="q-ayah-num">'+a.number+'</div>'
+          +'<div class="q-ayah-text">'+a.text+'</div>'
+          +(a.audio?'<button class="q-play" onclick="window.__qPlay('+a.number+',\''+a.audio+'\')">▶</button>':'')
+          +'</div>';
+      }).join('');
+      list.innerHTML=
+        '<div class="q-surah-header">سورة '+s.name+'</div>'
+        +'<div class="q-ayahs">'+ayahHtml+'</div>'
+        +'<div class="q-nav">'
+        +'<button class="btn secondary small" onclick="window.__qNav('+(n>1?n-1:1)+')">◀ السورة السابقة</button>'
+        +'<button class="btn secondary small" onclick="window.__qNav('+(n<114?n+1:114)+')">السورة التالية ▶</button>'
+        +'</div>';
+      gid('qSurahSel').value=n;
+      saveLast(n,1);
+    }catch(e){
+      loading.style.display='none';
+      list.innerHTML='<p class="empty">تعذر تحميل السورة. تحقق من الاتصال بالإنترنت.</p>';
+      console.error(e);
+    }
+  }
+
+  function renderTeacherQuran(){
+    var el=gid('quranContent');
+    if(el)renderQuranContent(el);
+  }
+  function renderStudentQuran(){
+    var el=gid('studentQuranContent');
+    if(el)renderQuranContent(el);
+  }
+
+  window.__qPlay=function(num,url){playAyah(num,url)};
+  window.__qStop=function(){stopAudio()};
+  window.__qNav=function(n){loadSurah(n)};
+  window.__qReload=function(){
+    if(session&&session.role==='teacher')renderTeacherQuran();
+    else renderStudentQuran();
+  };
+  window.__qContinue=function(){var last=loadLast();if(last)loadSurah(last.s)};
+
+  function injectStyles(){
+    if(gid('quranStyles'))return;
+    var s=document.createElement('style');s.id='quranStyles';
+    s.textContent=
+      '.q-surah-header{text-align:center;font-size:22px;font-weight:900;color:var(--gold2);margin:14px 0 20px;padding:10px;border-bottom:2px solid var(--border)}'+
+      '.q-ayahs{display:flex;flex-direction:column;gap:10px}'+
+      '.q-ayah{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card2);transition:.2s}'+
+      '.q-ayah.playing{background:rgba(245,185,66,.15);border-color:var(--gold2)}'+
+      '.q-ayah-num{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--amber));color:#1d1504;font-weight:900;display:grid;place-items:center;font-size:13px}'+
+      '.q-ayah-text{flex:1;font-size:20px;line-height:2;font-family:"Amiri","Noto Naskh Arabic","Cairo",serif;direction:rtl;color:var(--text)}'+
+      '.q-play{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--gold2);font-size:16px;cursor:pointer}'+
+      '.q-nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}';
+    document.head.appendChild(s);
+  }
+
+  function injectUI(){
+    var tt=gid('teacherTabs');
+    if(tt&&!tt.querySelector('[data-tab="quran"]')){
+      var btn=document.createElement('button');
+      btn.className='tab-btn';btn.dataset.tab='quran';btn.textContent='المصحف';
+      var statsBtn=tt.querySelector('[data-tab="stats"]');
+      if(statsBtn)tt.insertBefore(btn,statsBtn);else tt.appendChild(btn);
+    }
+    if(!gid('tab-quran')){
+      var statsPanel=gid('tab-stats');
+      if(statsPanel&&statsPanel.parentNode){
+        var panel=document.createElement('div');
+        panel.id='tab-quran';panel.hidden=true;
+        panel.innerHTML='<div class="card"><div id="quranContent"></div></div>';
+        statsPanel.parentNode.insertBefore(panel,statsPanel);
+      }
+    }
+    var sv=gid('studentView');
+    if(sv&&!gid('studentQuran')){
+      var q=document.createElement('div');q.id='studentQuran';
+      q.innerHTML='<div class="card"><div id="studentQuranContent"></div></div>';
+      var plansDiv=gid('studentPlans');
+      if(plansDiv&&plansDiv.parentNode===sv)sv.insertBefore(q,plansDiv);else sv.appendChild(q);
+    }
+  }
+
+  function newSetTab(t){
+    activeTab=t;
+    document.querySelectorAll('#teacherTabs .tab-btn').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t)});
+    ['home','students','reports','plans','attendance','library','quran','stats'].forEach(function(x){var el=gid('tab-'+x);if(el)el.hidden=(x!==t)});
+    if(t==='stats')requestAnimationFrame(renderTeacherStats);
+    if(t==='attendance')requestAnimationFrame(renderAttendanceTab);
+    if(t==='library'){if(typeof loadMaterials==='function')loadMaterials().then(function(){if(typeof renderLibrary==='function')renderLibrary()})}
+    if(t==='quran'){renderTeacherQuran()}
+    if(typeof updateNav==='function')updateNav();
+  }
+  window.setTab=newSetTab;
+
+  function bindTabs(){
+    document.querySelectorAll('#teacherTabs .tab-btn').forEach(function(b){b.onclick=function(){window.setTab(b.dataset.tab)}});
+    ['navHome','navStudents','navReports','navStats'].forEach(function(id){
+      var el=gid(id);
+      if(el)el.onclick=function(){var map={navHome:'home',navStudents:'students',navReports:'reports',navStats:'stats'};window.setTab(map[id])};
+    });
+  }
+
+  var _origRenderAll=window.renderAll;
+  window.renderAll=function(){
+    if(_origRenderAll)_origRenderAll();
+    if(session){
+      if(session.role==='teacher'&&activeTab==='quran')renderTeacherQuran();
+      if(session.role==='student')renderStudentQuran();
+    }
+  };
+
+  function init(){
+    injectStyles();
+    injectUI();
+    bindTabs();
+    if(session){
+      if(session.role==='teacher'&&activeTab==='quran')renderTeacherQuran();
+      if(session.role==='student')renderStudentQuran();
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();
+        </script>
 </body>
 </html>
