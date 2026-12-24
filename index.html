@@ -1405,15 +1405,19 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   <script>
 (function(){
   var FS_KEY='noorFontSize';
-  var FACTORS={small:0.9,medium:1,large:1.15};
+  var MIN=80, MAX=200, DEFAULT=100;
 
-  function applyFontSize(size){
-    var f=FACTORS[size]||1;
-    document.documentElement.style.zoom=f;
-    try{localStorage.setItem(FS_KEY,size)}catch(e){}
-    var btns=document.querySelectorAll('.fs-btn');
+  function applyFontSize(pct){
+    pct=Math.max(MIN,Math.min(MAX,Number(pct)||DEFAULT));
+    document.documentElement.style.zoom=(pct/100);
+    try{localStorage.setItem(FS_KEY,String(pct))}catch(e){}
+    var val=document.getElementById('fsValue');
+    if(val)val.textContent=pct+'%';
+    var sl=document.getElementById('fsSlider');
+    if(sl&&Number(sl.value)!==pct)sl.value=pct;
+    var btns=document.querySelectorAll('.fs-preset');
     for(var i=0;i<btns.length;i++){
-      btns[i].classList.toggle('active',btns[i].getAttribute('data-fs')===size);
+      btns[i].classList.toggle('active',Number(btns[i].getAttribute('data-val'))===pct);
     }
   }
 
@@ -1422,10 +1426,15 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
     var s=document.createElement('style');
     s.id='fsStyles';
     s.textContent=
-      '.fs-title{font-size:11px;color:var(--muted);font-weight:800;padding:4px 8px 6px}'+
-      '.fs-row{display:flex;gap:6px;padding:0 8px 8px}'+
-      '.fs-btn{flex:1;border:1px solid var(--border);background:var(--bg2);color:var(--text);padding:7px 4px;border-radius:9px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;transition:.15s}'+
-      '.fs-btn.active{background:linear-gradient(135deg,var(--gold2),var(--amber));color:#1d1504;border-color:transparent}'+
+      '.fs-title{font-size:11px;color:var(--muted);font-weight:800;padding:4px 8px 6px;display:flex;justify-content:space-between;align-items:center}'+
+      '.fs-title b{color:var(--gold2);font-size:13px}'+
+      '.fs-slider-wrap{padding:0 8px 10px}'+
+      '.fs-slider{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:var(--bg2);outline:none;direction:ltr;margin:0}'+
+      '.fs-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--amber));cursor:pointer;border:2px solid var(--card);box-shadow:0 2px 6px rgba(0,0,0,.35)}'+
+      '.fs-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--amber));cursor:pointer;border:2px solid var(--card);box-shadow:0 2px 6px rgba(0,0,0,.35)}'+
+      '.fs-presets{display:flex;gap:5px;padding:0 8px 8px;flex-wrap:wrap}'+
+      '.fs-preset{flex:1;min-width:50px;border:1px solid var(--border);background:var(--bg2);color:var(--text);padding:5px 2px;border-radius:8px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;transition:.15s}'+
+      '.fs-preset.active{background:linear-gradient(135deg,var(--gold2),var(--amber));color:#1d1504;border-color:transparent}'+
       'html{overflow-x:hidden}';
     document.head.appendChild(s);
   }
@@ -1437,11 +1446,14 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
     section.id='fsSection';
     section.innerHTML=
       '<div class="pm-sep"></div>'+
-      '<div class="fs-title">حجم الخط</div>'+
-      '<div class="fs-row">'+
-        '<button type="button" class="fs-btn" data-fs="small">صغير</button>'+
-        '<button type="button" class="fs-btn" data-fs="medium">متوسط</button>'+
-        '<button type="button" class="fs-btn" data-fs="large">كبير</button>'+
+      '<div class="fs-title"><span>حجم الخط</span><b id="fsValue">100%</b></div>'+
+      '<div class="fs-slider-wrap"><input type="range" id="fsSlider" class="fs-slider" min="80" max="200" step="5" value="100"></div>'+
+      '<div class="fs-presets">'+
+        '<button type="button" class="fs-preset" data-val="80">80%</button>'+
+        '<button type="button" class="fs-preset" data-val="100">100%</button>'+
+        '<button type="button" class="fs-preset" data-val="125">125%</button>'+
+        '<button type="button" class="fs-preset" data-val="150">150%</button>'+
+        '<button type="button" class="fs-preset" data-val="200">200%</button>'+
       '</div>';
     var themes=menu.querySelector('.pm-themes');
     if(themes&&themes.parentNode){
@@ -1449,22 +1461,21 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
     }else{
       menu.appendChild(section);
     }
-    var btns=section.querySelectorAll('.fs-btn');
-    for(var i=0;i<btns.length;i++){
+    var slider=section.querySelector('#fsSlider');
+    slider.oninput=function(){applyFontSize(slider.value)};
+    var presets=section.querySelectorAll('.fs-preset');
+    for(var i=0;i<presets.length;i++){
       (function(b){
-        b.onclick=function(){
-          applyFontSize(b.getAttribute('data-fs'));
-          menu.hidden=true;
-        };
-      })(btns[i]);
+        b.onclick=function(){applyFontSize(b.getAttribute('data-val'))};
+      })(presets[i]);
     }
   }
 
   function init(){
     injectStyles();
     injectUI();
-    var saved='medium';
-    try{saved=localStorage.getItem(FS_KEY)||'medium'}catch(e){}
+    var saved=DEFAULT;
+    try{saved=Number(localStorage.getItem(FS_KEY))||DEFAULT}catch(e){}
     applyFontSize(saved);
   }
 
