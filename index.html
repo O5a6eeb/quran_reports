@@ -1486,19 +1486,43 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   }
 })();
   </script>
-  <script>
+<script>
 (function(){
   'use strict';
-  var MAX_SIZE = 5 * 1024 * 1024;
+  var MAX_SIZE = 50 * 1024 * 1024;
   var ALLOWED_MIMES = ['application/pdf','image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','audio/ogg','audio/wav'];
   var materials = [];
   var editingMaterialId = null;
+  var draftTimer = null;
+  var DRAFT_ADD_KEY = 'noorMaterialDraft';
+  var DRAFT_EDIT_PREFIX = 'noorMaterialDraft_edit_';
   var gid = function(id){return document.getElementById(id)};
 
+  function draftKey(isEdit,id){return isEdit?(DRAFT_EDIT_PREFIX+id):DRAFT_ADD_KEY}
   function fileSizeStr(b){if(!b)return '';if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB'}
   function typeLabel(t){return t==='file'?'ملف':t==='video'?'فيديو':t==='link'?'رابط':''}
   function typeIcon(t){return t==='file'?'📄':t==='video'?'🎬':t==='link'?'🔗':'📎'}
   function scopeLabel(m){if(m.scope==='general')return 'عام';if(m.scope==='plan')return 'مقرر: '+(m.target_name||'—');if(m.scope==='student')return 'طالب: '+(m.target_name||'—');return ''}
+
+  function collectDraft(){
+    return {
+      title:gid('matTitle')?gid('matTitle').value:'',
+      category:gid('matCategory')?gid('matCategory').value:'',
+      desc:gid('matDesc')?gid('matDesc').value:'',
+      type:gid('matType')?gid('matType').value:'file',
+      url:gid('matUrl')?gid('matUrl').value:'',
+      scope:gid('matScope')?gid('matScope').value:'general',
+      target:gid('matScopeTarget')?gid('matScopeTarget').value:''
+    };
+  }
+  function saveDraft(){
+    if(!gid('materialForm'))return;
+    var key=draftKey(!!editingMaterialId,editingMaterialId);
+    try{localStorage.setItem(key,JSON.stringify(collectDraft()))}catch(e){}
+  }
+  function scheduleDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,400)}
+  function clearDraft(isEdit,id){try{localStorage.removeItem(draftKey(isEdit,id))}catch(e){}}
+  function loadDraft(isEdit,id){try{return JSON.parse(localStorage.getItem(draftKey(isEdit,id))||'null')}catch(e){return null}}
 
   async function loadMaterials(){
     try{
@@ -1536,22 +1560,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
         +'<button class="btn secondary small" onclick="window.__matEdit(\''+m.id+'\')">تعديل</button>'
         +'<button class="btn danger small" onclick="window.__matDelete(\''+m.id+'\')">حذف</button>'
       :'<button class="btn gold small" onclick="window.__matView(\''+m.id+'\')">'+(m.type==='file'?'تحميل':'فتح')+'</button>';
-    return '<div class="mat-card">'
-      +'<div class="mat-head">'
-      +'<div class="mat-icon">'+icon+'</div>'
-      +'<div class="mat-info">'
-      +'<div class="mat-title">'+esc(m.title)+'</div>'
-      +(m.description?'<div class="mat-desc">'+esc(m.description)+'</div>':'')
-      +'<div class="mat-meta">'
-      +'<span class="badge">'+esc(typeLabel(m.type))+'</span>'
-      +(scope?'<span class="badge">'+esc(scope)+'</span>':'')
-      +(m.category?'<span class="badge">'+esc(m.category)+'</span>':'')
-      +(size?'<span class="muted">'+esc(size.slice(3))+'</span>':'')
-      +'</div>'
-      +'</div>'
-      +'</div>'
-      +'<div class="mat-actions">'+actions+'</div>'
-      +'</div>';
+    return '<div class="mat-card"><div class="mat-head"><div class="mat-icon">'+icon+'</div><div class="mat-info"><div class="mat-title">'+esc(m.title)+'</div>'+(m.description?'<div class="mat-desc">'+esc(m.description)+'</div>':'')+'<div class="mat-meta"><span class="badge">'+esc(typeLabel(m.type))+'</span>'+(scope?'<span class="badge">'+esc(scope)+'</span>':'')+(m.category?'<span class="badge">'+esc(m.category)+'</span>':'')+(size?'<span class="muted">'+esc(size.slice(3))+'</span>':'')+'</div></div></div><div class="mat-actions">'+actions+'</div></div>';
   }
 
   function renderLibrary(){
@@ -1563,53 +1572,58 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   function renderStudentLibrary(){
     var el=gid('studentLibrary');if(!el)return;
     var list=visibleMaterials();
-    el.innerHTML='<div class="card"><h2>المكتبة والمواد</h2>'
-      +(list.length?list.map(function(m){return materialCard(m,false)}).join(''):'<p class="empty">لا توجد مواد متاحة حالياً.</p>')
-      +'</div>';
+    el.innerHTML='<div class="card"><h2>المكتبة والمواد</h2>'+(list.length?list.map(function(m){return materialCard(m,false)}).join(''):'<p class="empty">لا توجد مواد متاحة حالياً.</p>')+'</div>';
   }
 
   function openMaterialModal(material){
     editingMaterialId=material?String(material.id):null;
     var isEdit=!!material;
-    var currentType=material?material.type:'file';
-    var currentScope=material?material.scope:'general';
     var myPlansList=(typeof plans!=='undefined'&&plans)?plans.filter(function(p){return p.teacher_code===session.code}):[];
     var myStudentsList=(typeof myStudents==='function')?myStudents():[];
-    var planOpts=myPlansList.map(function(p){return '<option value="'+esc(p.id)+'"'+(material&&material.scope==='plan'&&String(material.target_code)===String(p.id)?' selected':'')+'>'+esc(p.student+' — '+p.title)+'</option>'}).join('');
-    var studentOpts=myStudentsList.map(function(s){return '<option value="'+esc(s.code)+'"'+(material&&material.scope==='student'&&String(material.target_code)===String(s.code)?' selected':'')+'>'+esc(s.name)+' ('+esc(s.code)+')</option>'}).join('');
+    var planOpts=myPlansList.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.student+' — '+p.title)+'</option>'}).join('');
+    var studentOpts=myStudentsList.map(function(s){return '<option value="'+esc(s.code)+'">'+esc(s.name)+' ('+esc(s.code)+')</option>'}).join('');
+
+    var draft = isEdit ? loadDraft(true, editingMaterialId) : loadDraft(false, null);
+    var useDraft = !!draft;
+    var titleVal = useDraft ? (draft.title||'') : (material?esc(material.title):'');
+    var catVal = useDraft ? (draft.category||'') : (material&&material.category?esc(material.category):'');
+    var descVal = useDraft ? (draft.desc||'') : (material&&material.description?esc(material.description):'');
+    var typeVal = useDraft ? (draft.type||'file') : (material?material.type:'file');
+    var urlVal = useDraft ? (draft.url||'') : (material&&material.url?esc(material.url):'');
+    var scopeVal = useDraft ? (draft.scope||'general') : (material?material.scope:'general');
 
     openModal(
       '<div class="modal-head"><h2>'+(isEdit?'تعديل المادة':'إضافة مادة')+'</h2><button class="icon-btn" data-close>✕</button></div>'
       +'<div class="modal-body"><form id="materialForm">'
       +'<div class="form-grid">'
-      +'<div><label>العنوان *</label><input id="matTitle" required value="'+(material?esc(material.title):'')+'" placeholder="مثال: شرح أحكام المدود"></div>'
-      +'<div><label>التصنيف (اختياري)</label><input id="matCategory" value="'+(material&&material.category?esc(material.category):'')+'" placeholder="تجويد / تسميع"></div>'
+      +'<div><label>العنوان *</label><input id="matTitle" required value="'+titleVal+'" placeholder="مثال: شرح أحكام المدود"></div>'
+      +'<div><label>التصنيف (اختياري)</label><input id="matCategory" value="'+catVal+'" placeholder="تجويد / تسميع"></div>'
       +'</div>'
-      +'<div style="margin-bottom:12px"><label>الوصف (اختياري)</label><textarea id="matDesc" placeholder="وصف مختصر للمادة">'+(material&&material.description?esc(material.description):'')+'</textarea></div>'
+      +'<div style="margin-bottom:12px"><label>الوصف (اختياري)</label><textarea id="matDesc" placeholder="وصف مختصر للمادة">'+descVal+'</textarea></div>'
       +'<div class="form-grid"><div><label>النوع</label><select id="matType">'
-      +'<option value="file"'+(currentType==='file'?' selected':'')+'>ملف (PDF / صورة / صوت)</option>'
-      +'<option value="video"'+(currentType==='video'?' selected':'')+'>فيديو (يوتيوب)</option>'
-      +'<option value="link"'+(currentType==='link'?' selected':'')+'>رابط خارجي</option>'
+      +'<option value="file"'+(typeVal==='file'?' selected':'')+'>ملف (PDF / صورة / صوت)</option>'
+      +'<option value="video"'+(typeVal==='video'?' selected':'')+'>فيديو (يوتيوب)</option>'
+      +'<option value="link"'+(typeVal==='link'?' selected':'')+'>رابط خارجي</option>'
       +'</select></div></div>'
-      +'<div id="matFileBox" style="margin-bottom:12px'+(currentType!=='file'?'display:none':'')+'">'
+      +'<div id="matFileBox" style="margin-bottom:12px'+(typeVal!=='file'?'display:none':'')+'">'
       +'<label>الملف'+(material&&material.file_name?' (الحالي: '+esc(material.file_name)+')':'')+'</label>'
       +'<input type="file" id="matFile" accept="application/pdf,image/*,audio/*">'
-      +'<p class="muted">PDF، صور، صوت — حجم أقصى 5 ميجا</p>'
+      +'<p class="muted">PDF، صور، صوت — حجم أقصى 50 ميجا</p>'
       +'</div>'
-      +'<div id="matUrlBox" style="margin-bottom:12px'+(currentType==='file'?'display:none':'')+'">'
-      +'<label>الرابط'+(currentType==='video'?' (رابط يوتيوب)':'')+'</label>'
-      +'<input id="matUrl" value="'+(material&&material.url?esc(material.url):'')+'" placeholder="'+(currentType==='video'?'https://youtube.com/watch?v=...':'https://...')+'">'
+      +'<div id="matUrlBox" style="margin-bottom:12px'+(typeVal==='file'?'display:none':'')+'">'
+      +'<label>الرابط'+(typeVal==='video'?' (رابط يوتيوب)':'')+'</label>'
+      +'<input id="matUrl" value="'+urlVal+'" placeholder="'+(typeVal==='video'?'https://youtube.com/watch?v=...':'https://...')+'">'
       +'</div>'
       +'<div class="form-grid"><div><label>النطاق</label><select id="matScope">'
-      +'<option value="general"'+(currentScope==='general'?' selected':'')+'>عام (كل طلابي)</option>'
-      +'<option value="plan"'+(currentScope==='plan'?' selected':'')+'>لمقرر معيّن</option>'
-      +'<option value="student"'+(currentScope==='student'?' selected':'')+'>لطالب معيّن</option>'
+      +'<option value="general"'+(scopeVal==='general'?' selected':'')+'>عام (كل طلابي)</option>'
+      +'<option value="plan"'+(scopeVal==='plan'?' selected':'')+'>لمقرر معيّن</option>'
+      +'<option value="student"'+(scopeVal==='student'?' selected':'')+'>لطالب معيّن</option>'
       +'</select></div></div>'
-      +'<div id="matScopeBox" style="margin-bottom:12px'+(currentScope==='general'?'display:none':'')+'">'
-      +'<label id="matScopeLabel">'+(currentScope==='plan'?'اختر المقرر':'اختر الطالب')+'</label>'
-      +'<select id="matScopeTarget">'+(currentScope==='plan'?planOpts:studentOpts)+'</select>'
+      +'<div id="matScopeBox" style="margin-bottom:12px'+(scopeVal==='general'?'display:none':'')+'">'
+      +'<label id="matScopeLabel">'+(scopeVal==='plan'?'اختر المقرر':'اختر الطالب')+'</label>'
+      +'<select id="matScopeTarget">'+(scopeVal==='plan'?planOpts:(scopeVal==='student'?studentOpts:''))+'</select>'
       +'</div>'
-      +'<div class="actions"><button type="submit" class="btn gold big">'+(isEdit?'حفظ التعديلات':'إضافة المادة')+'</button><button type="button" class="btn secondary" data-close>إلغاء</button></div>'
+      +'<div class="actions"><button type="submit" class="btn gold big">'+(isEdit?'حفظ التعديلات':'إضافة المادة')+'</button><button type="button" class="btn secondary" data-close>إلغاء</button><button type="button" class="btn secondary" id="clearMatDraftBtn">مسح المسودة</button></div>'
       +'</form></div>',
       'confirm'
     );
@@ -1622,14 +1636,47 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
       urlBox.style.display=t==='file'?'none':'';
       urlInp.placeholder=t==='video'?'https://youtube.com/watch?v=...':'https://...';
     };
-    var scopeSel=gid('matScope'),scopeBox=gid('matScopeBox'),scopeLabel=gid('matScopeLabel'),scopeTarget=gid('matScopeTarget');
+    var scopeSel=gid('matScope'),scopeBox=gid('matScopeBox'),scopeLabelEl=gid('matScopeLabel'),scopeTarget=gid('matScopeTarget');
     scopeSel.onchange=function(){
       var s=scopeSel.value;
       scopeBox.style.display=s==='general'?'none':'';
-      scopeLabel.textContent=s==='plan'?'اختر المقرر':'اختر الطالب';
+      scopeLabelEl.textContent=s==='plan'?'اختر المقرر':'اختر الطالب';
       if(s==='plan')scopeTarget.innerHTML=planOpts||'<option value="">— لا يوجد مقررات —</option>';
       else if(s==='student')scopeTarget.innerHTML=studentOpts||'<option value="">— لا يوجد طلاب —</option>';
     };
+
+    if(useDraft && draft.target){
+      try{scopeTarget.value=draft.target}catch(e){}
+    }
+
+    gid('clearMatDraftBtn').onclick=function(){
+      clearDraft(isEdit,editingMaterialId);
+      if(isEdit&&material){
+        gid('matTitle').value=material.title||'';
+        gid('matCategory').value=material.category||'';
+        gid('matDesc').value=material.description||'';
+        gid('matType').value=material.type||'file';
+        if(gid('matType').onchange)gid('matType').onchange();
+        gid('matUrl').value=material.url||'';
+        gid('matScope').value=material.scope||'general';
+        if(gid('matScope').onchange)gid('matScope').onchange();
+        if(material.target_code){try{gid('matScopeTarget').value=material.target_code}catch(e){}}
+      }else{
+        gid('matTitle').value='';
+        gid('matCategory').value='';
+        gid('matDesc').value='';
+        gid('matType').value='file';
+        if(gid('matType').onchange)gid('matType').onchange();
+        gid('matUrl').value='';
+        gid('matScope').value='general';
+        if(gid('matScope').onchange)gid('matScope').onchange();
+        var fi=gid('matFile');if(fi)fi.value='';
+      }
+      toast('تم مسح المسودة');
+    };
+
+    gid('materialForm').addEventListener('input',scheduleDraft);
+    gid('materialForm').addEventListener('change',scheduleDraft);
 
     gid('materialForm').onsubmit=async function(ev){
       ev.preventDefault();
@@ -1650,7 +1697,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
           if(!(isEdit&&!fileInp.files.length)){
             if(!fileInp.files.length){toast('اختر ملفاً','error');return}
             var file=fileInp.files[0];
-            if(file.size>MAX_SIZE){toast('الملف أكبر من 5 ميجا','error');return}
+            if(file.size>MAX_SIZE){toast('الملف أكبر من 50 ميجا','error');return}
             if(ALLOWED_MIMES.indexOf(file.type)===-1){toast('نوع الملف غير مدعوم','error');return}
             var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
             var path=session.code+'/'+Date.now()+'_'+safe;
@@ -1673,6 +1720,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
           if(res2.error)throw res2.error;
           toast('تمت إضافة المادة');
         }
+        clearDraft(isEdit,editingMaterialId);
         closeModal();await loadMaterials();renderLibrary();
       }catch(e){console.error(e);toast('خطأ: '+(e.message||e),'error')}
     };
@@ -1687,6 +1735,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
       if(m.type==='file'&&m.file_path){try{await db.storage.from('materials').remove([m.file_path])}catch(e){}}
       var res=await db.from('materials').delete().eq('id',id);
       if(res.error)throw res.error;
+      clearDraft(true,id);
       toast('تم الحذف');
       await loadMaterials();renderLibrary();renderStudentLibrary();
     }catch(e){toast('خطأ: '+(e.message||e),'error')}
@@ -1735,14 +1784,10 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
     }
   }
 
-  // ✅ دالة التبويب المعدّلة (السر هنا)
   function newSetTab(t){
     activeTab=t;
     document.querySelectorAll('#teacherTabs .tab-btn').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t)});
-    ['home','students','reports','plans','attendance','library','stats'].forEach(function(x){
-      var el=gid('tab-'+x);
-      if(el)el.hidden=(x!==t);
-    });
+    ['home','students','reports','plans','attendance','library','stats'].forEach(function(x){var el=gid('tab-'+x);if(el)el.hidden=(x!==t)});
     if(t==='stats')requestAnimationFrame(renderTeacherStats);
     if(t==='attendance')requestAnimationFrame(renderAttendanceTab);
     if(t==='library'){loadMaterials().then(function(){renderLibrary()})}
@@ -1750,17 +1795,11 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   }
   window.setTab=newSetTab;
 
-  // ✅ ربط كل الأزرار (بما فيها الجديد) بالدالة الصحيحة
   function bindTabs(){
-    document.querySelectorAll('#teacherTabs .tab-btn').forEach(function(b){
-      b.onclick=function(){window.setTab(b.dataset.tab)};
-    });
+    document.querySelectorAll('#teacherTabs .tab-btn').forEach(function(b){b.onclick=function(){window.setTab(b.dataset.tab)}});
     ['navHome','navStudents','navReports','navStats'].forEach(function(id){
       var el=gid(id);
-      if(el)el.onclick=function(){
-        var map={navHome:'home',navStudents:'students',navReports:'reports',navStats:'stats'};
-        window.setTab(map[id]);
-      };
+      if(el)el.onclick=function(){var map={navHome:'home',navStudents:'students',navReports:'reports',navStats:'stats'};window.setTab(map[id])};
     });
   }
 
@@ -1772,7 +1811,6 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
       if(session.role==='student')renderStudentLibrary();
     }
   };
-
   var _origRefresh=window.refresh;
   window.refresh=async function(silent){
     if(_origRefresh)await _origRefresh(silent);
@@ -1784,9 +1822,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   };
 
   function init(){
-    injectStyles();
-    injectUI();
-    bindTabs(); // ⬅️ هنا نربط الأزرار بعد إضافة زر المكتبة
+    injectStyles();injectUI();bindTabs();
     loadMaterials().then(function(){if(session)window.renderAll()});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
