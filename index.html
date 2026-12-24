@@ -1402,5 +1402,78 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   .modal-overlay{z-index:2500 !important}
   .toast-container{z-index:2600 !important}
   </style>
+  <script>
+(function(){
+  var FS_KEY='noorFontSize';
+  var FACTORS={small:0.9,medium:1,large:1.15};
+
+  function applyFontSize(size){
+    var f=FACTORS[size]||1;
+    document.documentElement.style.zoom=f;
+    try{localStorage.setItem(FS_KEY,size)}catch(e){}
+    var btns=document.querySelectorAll('.fs-btn');
+    for(var i=0;i<btns.length;i++){
+      btns[i].classList.toggle('active',btns[i].getAttribute('data-fs')===size);
+    }
+  }
+
+  function injectStyles(){
+    if(document.getElementById('fsStyles'))return;
+    var s=document.createElement('style');
+    s.id='fsStyles';
+    s.textContent=
+      '.fs-title{font-size:11px;color:var(--muted);font-weight:800;padding:4px 8px 6px}'+
+      '.fs-row{display:flex;gap:6px;padding:0 8px 8px}'+
+      '.fs-btn{flex:1;border:1px solid var(--border);background:var(--bg2);color:var(--text);padding:7px 4px;border-radius:9px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;transition:.15s}'+
+      '.fs-btn.active{background:linear-gradient(135deg,var(--gold2),var(--amber));color:#1d1504;border-color:transparent}'+
+      'html{overflow-x:hidden}';
+    document.head.appendChild(s);
+  }
+
+  function injectUI(){
+    var menu=document.getElementById('profileMenu');
+    if(!menu||document.getElementById('fsSection'))return;
+    var section=document.createElement('div');
+    section.id='fsSection';
+    section.innerHTML=
+      '<div class="pm-sep"></div>'+
+      '<div class="fs-title">حجم الخط</div>'+
+      '<div class="fs-row">'+
+        '<button type="button" class="fs-btn" data-fs="small">صغير</button>'+
+        '<button type="button" class="fs-btn" data-fs="medium">متوسط</button>'+
+        '<button type="button" class="fs-btn" data-fs="large">كبير</button>'+
+      '</div>';
+    var themes=menu.querySelector('.pm-themes');
+    if(themes&&themes.parentNode){
+      themes.parentNode.insertBefore(section,themes.nextSibling);
+    }else{
+      menu.appendChild(section);
+    }
+    var btns=section.querySelectorAll('.fs-btn');
+    for(var i=0;i<btns.length;i++){
+      (function(b){
+        b.onclick=function(){
+          applyFontSize(b.getAttribute('data-fs'));
+          menu.hidden=true;
+        };
+      })(btns[i]);
+    }
+  }
+
+  function init(){
+    injectStyles();
+    injectUI();
+    var saved='medium';
+    try{saved=localStorage.getItem(FS_KEY)||'medium'}catch(e){}
+    applyFontSize(saved);
+  }
+
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',init);
+  }else{
+    init();
+  }
+})();
+  </script>
 </body>
 </html>
