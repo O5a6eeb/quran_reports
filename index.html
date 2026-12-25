@@ -2053,5 +2053,453 @@ var RECITERS = [
   else init();
 })();
         </script>
+  <script>
+(function(){
+  'use strict';
+  var gid = function(id){return document.getElementById(id)};
+  var GEMINI_MODEL = 'gemini-2.0-flash';
+  var SETTING_KEY = 'gemini_api_key';
+  var geminiKeyCache = null;
+
+  // ===== تخزين مفتاح Gemini =====
+  async function getGeminiKey(){
+    if(geminiKeyCache !== null) return geminiKeyCache;
+    try{
+      var cached = localStorage.getItem('noorGeminiKey');
+      if(cached){ geminiKeyCache = cached; return cached; }
+    }catch(e){}
+    try{
+      var res = await db.from('app_settings').select('value').eq('key',SETTING_KEY).single();
+      if(res.data && res.data.value){
+        geminiKeyCache = res.data.value;
+        try{ localStorage.setItem('noorGeminiKey', res.data.value); }catch(e){}
+        return res.data.value;
+      }
+    }catch(e){}
+    return '';
+  }
+
+  async function setGeminiKey(k){
+    geminiKeyCache = k || '';
+    try{
+      if(k) localStorage.setItem('noorGeminiKey', k);
+      else localStorage.removeItem('noorGeminiKey');
+    }catch(e){}
+    try{
+      if(k) await db.from('app_settings').upsert({key:SETTING_KEY, value:k, updated_at:new Date().toISOString()});
+      else await db.from('app_settings').delete().eq('key',SETTING_KEY);
+    }catch(e){ console.error('setGeminiKey sync', e); }
+  }
+
+  // ===== نافذة إعدادات Gemini =====
+  async function openGeminiConfigModal(){
+    var current = await getGeminiKey();
+    var hasKey = !!current;
+    openModal(
+      '<div class="modal-head"><h2>⚙️ إعدادات Gemini AI</h2><button class="icon-btn" data-close>✕</button></div>'
+      +'<div class="modal-body">'
+      +'<p class="muted" style="margin-bottom:12px">مفتاح Gemini API يخلي التطبيق يولّد خطط مراجعة بالذكاء الاصطناعي. '
+      +'احصل على مفتاح مجاني من <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--gold2);font-weight:800">aistudio.google.com</a> (دقيقة واحدة).</p>'
+      +(hasKey?'<p style="background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#86efac">✓ المفتاح مُفعّل حالياً</p>':'')
+      +'<div class="form-grid"><div><label>مفتاح Gemini API</label><input id="gemKeyInp" type="text" value="'+esc(current)+'" placeholder="AIza..." dir="ltr" autocomplete="off"></div></div>'
+      +'<p class="muted" style="font-size:11px">⚠️ المفتاح يُحفظ في Supabase ويُشارك مع كل مستخدمي التطبيق. لا تشاركه مع أشخاص لا تثق بهم.</p>'
+      +'<div class="actions">'
+      +'<button type="button" class="btn gold big" id="gemSave">حفظ</button>'
+      +'<button type="button" class="btn secondary" data-close>إلغاء</button>'
+      +(hasKey?'<button type="button" class="btn danger" id="gemClear">مسح المفتاح</button>':'')
+      +'</div></div>',
+      'confirm'
+    );
+    modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
+    gid('gemSave').onclick=async function(){
+      var k=gid('gemKeyInp').value.trim();
+      if(!k){toast('أدخل المفتاح','error');return}
+      await setGeminiKey(k);
+      toast('تم حفظ المفتاح ✓');
+      closeModal();
+    };
+    if(gid('gemClear')){
+      gid('gemClear').onclick=async function(){
+        await setGeminiKey('');
+        toast('تم مسح المفتاح');
+        closeModal();
+      };
+    }
+  }
+
+  // ===== استدعاء Gemini =====
+  async function callGemini(prompt){
+    var key = await getGeminiKey();
+    if(!key) throw new Error('لم يتم إعداد مفتاح Gemini. اطلب من المعلم إعداده من قائمة الحساب ← إعدادات AI.');
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/'+GEMINI_MODEL+':generateContent?key='+encodeURIComponent(key);
+    var body = {
+      contents:[{parts:[{text:prompt}]}],
+      generationConfig:{ temperature:0.3, maxOutputTokens:4096 }
+    };
+    var res = await fetch(url,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+    if(!res.ok){
+      var errTxt = await res.text();
+      var msg = 'خطأ في Gemini ('+res.status+')';
+      if(res.status===400) msg = 'المفتاح غير صحيح أو الطلب غير صالح';
+      else if(res.status===429) msg = 'تجاوزت حد الاستخدام المجاني. انتظر قليلاً وحاول مرة أخرى';
+      else if(res.status===403) msg = 'المفتاح غير مصرح له أو منتهي';
+      else msg += ' — ' + errTxt.slice(0,150);
+      throw new Error(msg);
+    }
+    var data = await res.json();
+    if(!data.candidates || !data.candidates[0] || !data.candidates[0].content){
+      throw new Error('لم يتم تلقي رد من Gemini');
+    }
+    return data.candidates[0].content.parts.map(function(p){return p.text||''}).join('');
+  }
+
+  // ===== تحليل بيانات الطالب =====
+  function analyzeStudent(studentCode, studentName){
+    var studentReports = myReports().filter(function(r){
+      return String(r.student_code) === String(studentCode) ||
+             (!r.student_code && r.student === studentName);
+    });
+    if(!studentReports.length) return null;
+
+    var byJuz = {};
+    studentReports.forEach(function(r){
+      var juz = r.juz || 'غير محدد';
+      if(!byJuz[juz]){
+        byJuz[juz] = {
+          juz: juz, reports: [],
+          errors: { 'نسيان': 0, 'ترددات': 0, 'أخطاء لغوية': 0 },
+          tajweedErrors: {}, lastDate: null, grades: [], surahs: []
+        };
+      }
+      byJuz[juz].reports.push(r);
+      (r.errors || []).forEach(function(e){
+        var cat = e.category || '';
+        if(byJuz[juz].errors[cat] !== undefined){
+          byJuz[juz].errors[cat] += Number(e.count) || 0;
+        } else {
+          byJuz[juz].tajweedErrors[cat] = (byJuz[juz].tajweedErrors[cat] || 0) + (Number(e.count) || 0);
+        }
+      });
+      if(r.date && (!byJuz[juz].lastDate || r.date > byJuz[juz].lastDate)){
+        byJuz[juz].lastDate = r.date;
+      }
+      if(r.grade) byJuz[juz].grades.push(r.grade);
+      if(r.surah_name && byJuz[juz].surahs.indexOf(r.surah_name) === -1){
+        byJuz[juz].surahs.push(r.surah_name);
+      }
+    });
+
+    var now = Date.now();
+    Object.keys(byJuz).forEach(function(juz){
+      var d = byJuz[juz];
+      var daysSince = d.lastDate ? Math.floor((now - new Date(d.lastDate + 'T00:00:00').getTime()) / 86400000) : 999;
+      d.daysSince = daysSince;
+      var score = 0;
+      score += d.errors['نسيان'] * 10;
+      score += d.errors['ترددات'] * 6;
+      score += d.errors['أخطاء لغوية'] * 5;
+      d.tajweedTotal = 0;
+      Object.keys(d.tajweedErrors).forEach(function(k){ d.tajweedTotal += d.tajweedErrors[k]; });
+      score += d.tajweedTotal * 3;
+      score += Math.min(daysSince, 30) * 2;
+      var lowGrades = d.grades.filter(function(g){ return g==='يحتاج تركيز'||g==='جيد'; }).length;
+      score += lowGrades * 5;
+      d.priority = score;
+    });
+
+    var juzList = Object.values(byJuz).sort(function(a,b){ return b.priority - a.priority; });
+    return {
+      juzDetails: juzList,
+      totalJuz: Object.keys(byJuz).length,
+      totalErrors: juzList.reduce(function(a,j){ return a + j.errors['نسيان'] + j.errors['ترددات'] + j.errors['أخطاء لغوية']; },0),
+      reportCount: studentReports.length
+    };
+  }
+
+  // ===== الخطة الذكية =====
+  function buildSmartPlan(analysis){
+    var days = ['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+    var top = analysis.juzDetails.slice(0,7);
+    return top.map(function(jd,i){
+      var reasons = [];
+      if(jd.errors['نسيان']) reasons.push(jd.errors['نسيان']+' نسيان');
+      if(jd.errors['ترددات']) reasons.push(jd.errors['ترددات']+' ترددات');
+      if(jd.errors['أخطاء لغوية']) reasons.push(jd.errors['أخطاء لغوية']+' لغوية');
+      if(jd.tajweedTotal) reasons.push(jd.tajweedTotal+' تجويد');
+      if(jd.daysSince > 14) reasons.push('لم تُراجع منذ '+jd.daysSince+' يوم');
+      else if(jd.daysSince > 7) reasons.push('آخر مراجعة قبل '+jd.daysSince+' يوم');
+      return {
+        day: days[i%7], juz: jd.juz, surahs: jd.surahs,
+        reason: reasons.join(' • ') || 'مراجعة عامة',
+        isTop: i===0
+      };
+    });
+  }
+
+  // ===== بناء البرومبت لـ Gemini =====
+  function buildPlanPrompt(studentName, analysis){
+    var lines = [];
+    lines.push('أنت خبير في تحفيظ القرآن الكريم وتعليم التجويد. حلّل بيانات الطالب التالية واقترح خطة مراجعة أسبوعية (7 أيام من السبت إلى الجمعة).');
+    lines.push('');
+    lines.push('الطالب: '+studentName);
+    lines.push('عدد التقارير: '+analysis.reportCount);
+    lines.push('عدد الأجزاء: '+analysis.totalJuz);
+    lines.push('إجمالي الأخطاء: '+analysis.totalErrors);
+    lines.push('');
+    lines.push('تفاصيل الأجزاء (مرتبة حسب الأولوية):');
+    analysis.juzDetails.slice(0,10).forEach(function(j,i){
+      lines.push((i+1)+'. '+j.juz+' — أولوية '+Math.round(j.priority)+' — نسيان '+j.errors['نسيان']+'، ترددات '+j.errors['ترددات']+'، لغوية '+j.errors['أخطاء لغوية']+'، تجويد '+j.tajweedTotal+' — آخر مراجعة قبل '+j.daysSince+' يوم'+(j.surahs.length?' — سور: '+j.surahs.join('، '):''));
+    });
+    lines.push('');
+    lines.push('المطلوب:');
+    lines.push('1. اقترح خطة أسبوعية عملية (7 أيام: السبت، الأحد، الإثنين، الثلاثاء، الأربعاء، الخميس، الجمعة).');
+    lines.push('2. ركّز على الأجزاء ذات الأولوية العالية (حسب الأخطاء وتاريخ آخر مراجعة).');
+    lines.push('3. لكل يوم: الجزء، السور (إن وجدت)، وسبب الاختيار (جملة قصيرة واحدة).');
+    lines.push('4. اجعل الأيام متوازنة.');
+    lines.push('5. اكتب بالعربية.');
+    lines.push('');
+    lines.push('أرجع الرد بصيغة JSON فقط (بدون أي شرح أو markdown أو ```):');
+    lines.push('{"plan":[{"day":"السبت","juz":"الجزء 5","surahs":["سورة النساء"],"reason":"..."}]}');
+    return lines.join('\n');
+  }
+
+  function parseGeminiPlan(text){
+    var cleaned = text.trim();
+    cleaned = cleaned.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
+    var m = cleaned.match(/\{[\s\S]*\}/);
+    if(!m) throw new Error('لم يتم العثور على JSON في الرد');
+    var obj = JSON.parse(m[0]);
+    if(!obj.plan || !Array.isArray(obj.plan)) throw new Error('صيغة الرد غير متوقعة');
+    return obj.plan.map(function(p,i){
+      return {
+        day: p.day||('يوم '+(i+1)),
+        juz: p.juz||'—',
+        surahs: Array.isArray(p.surahs)?p.surahs:[],
+        reason: p.reason||'',
+        isTop: i===0
+      };
+    });
+  }
+
+  // ===== عرض نافذة الخطة =====
+  function renderPlanModal(plan, studentCode, studentName, mode){
+    var planHtml = plan.map(function(p,i){
+      return '<div class="rev-day'+(p.isTop?' top':'')+'">'
+        +'<div class="rev-day-num">'+(i+1)+'</div>'
+        +'<div class="rev-day-info">'
+        +'<div class="rev-day-title">'+esc(p.day)+' — '+esc(p.juz)+'</div>'
+        +(p.surahs && p.surahs.length ? '<div class="rev-surahs">📖 '+esc(p.surahs.join('، '))+'</div>' : '')
+        +'<div class="rev-reason">'+esc(p.reason)+'</div>'
+        +'</div></div>';
+    }).join('');
+
+    var badge = mode==='gemini' ? '🤖 AI Gemini' : '⚡ خوارزمية ذكية';
+
+    openModal(
+      '<div class="modal-head"><h2>🧠 خطة مراجعة — '+esc(studentName)+'</h2><button class="icon-btn" data-close>✕</button></div>'
+      +'<div class="modal-body">'
+      +'<div class="rev-summary"><span style="text-align:center;width:100%">'+badge+'</span></div>'
+      +'<div class="rev-plan">'+planHtml+'</div>'
+      +'<div class="actions" style="margin-top:16px">'
+      +'<button class="btn gold" id="revSaveBtn">📋 حفظ كمقررات</button>'
+      +'<button class="btn secondary" data-close>إغلاق</button>'
+      +'</div></div>',
+      'confirm'
+    );
+    modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
+    gid('revSaveBtn').onclick = async function(){
+      try{
+        for(var i=0;i<plan.length;i++){
+          var p = plan[i];
+          await db.from('plans').insert([{
+            student: studentName,
+            student_code: String(studentCode),
+            teacher_code: session.code,
+            sheikh: session.name,
+            title: 'مراجعة '+p.juz+' — '+p.day,
+            details: (p.surahs && p.surahs.length ? 'السور: '+p.surahs.join('، ')+'. ' : '') + p.reason,
+            due_date: null,
+            status: 'قيد التنفيذ'
+          }]);
+        }
+        toast('تم حفظ الخطة ✓');
+        closeModal();
+        await refresh();
+      }catch(e){ toast('خطأ: '+e.message,'error'); }
+    };
+  }
+
+  // ===== التدفق الرئيسي =====
+  async function showPlanFlow(studentCode, studentName, mode){
+    var analysis = analyzeStudent(studentCode, studentName);
+    if(!analysis){ toast('لا توجد تقارير كافية لتحليلها','error'); return; }
+
+    if(mode === 'gemini'){
+      openModal(
+        '<div class="modal-head"><h2>🤖 توليد الخطة...</h2></div>'
+        +'<div class="modal-body" style="text-align:center;padding:30px">'
+        +'<div style="font-size:40px;margin-bottom:12px">🤖</div>'
+        +'<div style="font-weight:800">جاري التحليل بالذكاء الاصطناعي...</div>'
+        +'<div class="muted" style="margin-top:10px">قد يأخذ 5-15 ثانية</div>'
+        +'</div>',
+        'confirm'
+      );
+      try{
+        var prompt = buildPlanPrompt(studentName, analysis);
+        var text = await callGemini(prompt);
+        var plan = parseGeminiPlan(text);
+        renderPlanModal(plan, studentCode, studentName, 'gemini');
+      }catch(e){
+        console.error(e);
+        closeModal();
+        var useSmart = await confirmModal('فشل Gemini', e.message + '\n\nهل تريد استخدام الخوارزمية الذكية بدلاً من ذلك؟', 'استخدم الذكية');
+        if(useSmart){
+          var smartPlan = buildSmartPlan(analysis);
+          renderPlanModal(smartPlan, studentCode, studentName, 'smart');
+        }
+      }
+      return;
+    }
+
+    var smartPlan = buildSmartPlan(analysis);
+    renderPlanModal(smartPlan, studentCode, studentName, 'smart');
+  }
+
+  // ===== نافذة اختيار الطريقة =====
+  async function showMethodChoiceModal(studentCode, studentName){
+    var hasKey = !!(await getGeminiKey());
+    openModal(
+      '<div class="modal-head"><h2>🧠 خطة مراجعة — '+esc(studentName)+'</h2><button class="icon-btn" data-close>✕</button></div>'
+      +'<div class="modal-body">'
+      +'<p class="muted" style="margin-bottom:14px">اختر طريقة توليد الخطة:</p>'
+      +'<div style="display:flex;gap:10px;flex-direction:column">'
+      +'<button type="button" class="btn gold big" id="revSmartBtn">⚡ خوارزمية ذكية (سريع - بدون إنترنت)</button>'
+      +(hasKey
+        ? '<button type="button" class="btn green big" id="revGemBtn">🤖 AI Gemini (أذكى - أبطأ)</button>'
+        : '<button type="button" class="btn secondary big" id="revGemBtn" style="opacity:.5">🤖 AI Gemini (غير مفعّل - يحتاج مفتاح)</button>')
+      +'</div></div>',
+      'confirm'
+    );
+    modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
+    gid('revSmartBtn').onclick = function(){ closeModal(); showPlanFlow(studentCode, studentName, 'smart'); };
+    gid('revGemBtn').onclick = function(){
+      if(hasKey){ closeModal(); showPlanFlow(studentCode, studentName, 'gemini'); }
+      else { toast('يرجى إعداد مفتاح Gemini أولاً من الإعدادات','error'); }
+    };
+  }
+
+  window.__revShow = showMethodChoiceModal;
+
+  // ===== حقن زر الخطة في قائمة الطلاب =====
+  function hookStudentsList(){
+    var el = gid('studentsList'); if(!el) return;
+    var list = myStudents();
+    var cards = el.querySelectorAll('.stu-card');
+    cards.forEach(function(card, idx){
+      if(idx >= list.length) return;
+      var s = list[idx];
+      var actions = card.querySelector('.stu-actions');
+      if(actions && !actions.querySelector('.rev-gen-btn')){
+        var btn = document.createElement('button');
+        btn.className = 'btn gold small rev-gen-btn';
+        btn.textContent = '🧠 خطة';
+        btn.onclick = (function(student){ return function(){ window.__revShow(student.code, student.name); }; })(s);
+        actions.insertBefore(btn, actions.firstChild);
+      }
+    });
+  }
+
+  // ===== بطاقة الطالب =====
+  function injectStudentCard(){
+    var sum = gid('studentSummary');
+    if(!sum || gid('studentRevCard')) return;
+    var card = document.createElement('div');
+    card.id = 'studentRevCard';
+    card.className = 'card';
+    card.innerHTML =
+      '<div class="section-head"><h2>🧠 خطة المراجعة الذكية</h2></div>'
+      +'<p class="muted" style="margin-bottom:10px">يقوم النظام بتحليل سجلك لاقتراح خطة أسبوعية مخصصة لك.</p>'
+      +'<button class="btn gold big" id="revGenBtn" style="width:100%">توليد خطة مراجعة</button>';
+    sum.parentNode.insertBefore(card, sum.nextSibling);
+    gid('revGenBtn').onclick = function(){
+      if(session && session.role==='student') window.__revShow(session.code, session.name);
+    };
+  }
+
+  // ===== عنصر القائمة =====
+  function injectGeminiMenu(){
+    var menu = gid('profileMenu');
+    if(!menu || gid('geminiMenuItem')) return;
+    var btn = document.createElement('button');
+    btn.className = 'pm-item';
+    btn.id = 'geminiMenuItem';
+    btn.textContent = '⚙️ إعدادات AI';
+    btn.onclick = function(){ menu.hidden = true; openGeminiConfigModal(); };
+    var logoutBtn = gid('pmLogout');
+    if(logoutBtn && logoutBtn.parentNode){
+      var sep = document.createElement('div');
+      sep.className = 'pm-sep';
+      logoutBtn.parentNode.insertBefore(sep, logoutBtn);
+      logoutBtn.parentNode.insertBefore(btn, logoutBtn);
+    } else {
+      menu.appendChild(btn);
+    }
+  }
+
+  // ===== الأنماط =====
+  function injectStyles(){
+    if(gid('revStyles')) return;
+    var s = document.createElement('style'); s.id = 'revStyles';
+    s.textContent =
+      '.rev-summary{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:rgba(245,185,66,.08);border:1px solid rgba(245,185,66,.28);border-radius:12px;margin-bottom:14px;font-size:13px;font-weight:700;color:var(--gold2)}'
+      +'.rev-plan{display:flex;flex-direction:column;gap:10px}'
+      +'.rev-day{display:flex;gap:12px;align-items:flex-start;padding:14px;background:var(--card2);border:1px solid var(--border);border-radius:14px}'
+      +'.rev-day.top{background:rgba(245,185,66,.10);border-color:rgba(245,185,66,.40)}'
+      +'.rev-day-num{flex:none;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--amber));color:#1d1504;font-weight:900;display:grid;place-items:center;font-size:14px}'
+      +'.rev-day-info{flex:1;min-width:0}'
+      +'.rev-day-title{font-weight:800;font-size:15px;color:var(--num);margin-bottom:6px}'
+      +'.rev-surahs{font-size:13px;color:var(--gold2);margin-bottom:4px;font-weight:700}'
+      +'.rev-reason{font-size:12px;color:var(--muted);line-height:1.6}'
+      +'.rev-gen-btn{white-space:nowrap}';
+    document.head.appendChild(s);
+  }
+
+  // ===== مراقبة DOM =====
+  function setupObservers(){
+    try{
+      var obs = new MutationObserver(function(mutations){
+        for(var i=0;i<mutations.length;i++){
+          var t = mutations[i].target;
+          if(t.id === 'studentSummary' || t.id === 'studentsList'){
+            hookStudentsList();
+            if(session && session.role==='student') injectStudentCard();
+            return;
+          }
+        }
+      });
+      var sumEl = gid('studentSummary');
+      var stuEl = gid('studentsList');
+      if(sumEl) obs.observe(sumEl, {childList:true});
+      if(stuEl) obs.observe(stuEl, {childList:true});
+    }catch(e){ console.warn('observer', e); }
+  }
+
+  function init(){
+    injectStyles();
+    injectGeminiMenu();
+    setupObservers();
+    if(session && session.role==='student') injectStudentCard();
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  setTimeout(init, 800);
+  setTimeout(init, 2000);
+})();
+  </script>
 </body>
 </html>
