@@ -2085,6 +2085,54 @@ var RECITERS = [
     }catch(e){ console.error(e); }
   }
 
+  /* ===== أيام الخطة ===== */
+  function getPlanDays(){
+    try{
+      var v = parseInt(localStorage.getItem('noorPlanDays')||'7', 10);
+      if(isNaN(v) || v < 1) v = 7;
+      return Math.min(v, 365);
+    }catch(e){ return 7; }
+  }
+  function savePlanDays(n){ try{ localStorage.setItem('noorPlanDays', String(n)); }catch(e){} }
+  function readDaysFromUI(){
+    var sel = gid('psDaysSel'), custom = gid('psDaysCustom');
+    if(!sel) return getPlanDays();
+    if(sel.value === 'custom'){
+      var n = parseInt(custom && custom.value, 10);
+      if(isNaN(n) || n < 1) n = 7;
+      return Math.min(n, 365);
+    }
+    var v = parseInt(sel.value, 10);
+    return isNaN(v) ? 7 : v;
+  }
+  function initDaysUI(){
+    var sel = gid('psDaysSel'), custom = gid('psDaysCustom');
+    if(!sel) return;
+    var current = getPlanDays();
+    var presets = [7,14,30,60];
+    if(presets.indexOf(current) !== -1){
+      sel.value = String(current);
+      if(custom) custom.hidden = true;
+    } else {
+      sel.value = 'custom';
+      if(custom){ custom.hidden = false; custom.value = current; }
+    }
+    sel.onchange = function(){
+      if(sel.value === 'custom'){
+        if(custom){ custom.hidden = false; custom.focus(); }
+      } else {
+        if(custom) custom.hidden = true;
+        savePlanDays(parseInt(sel.value,10) || 7);
+      }
+    };
+    if(custom){
+      custom.oninput = function(){
+        var n = parseInt(custom.value, 10);
+        if(!isNaN(n) && n >= 1) savePlanDays(Math.min(n, 365));
+      };
+    }
+  }
+
   /* ===== إعدادات AI ===== */
   async function openGeminiConfigModal(){
     var current = await getGeminiKey();
@@ -2120,7 +2168,7 @@ var RECITERS = [
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         contents:[{parts:[{text:prompt}]}],
-        generationConfig:{ temperature:0.4, maxOutputTokens:4096 }
+        generationConfig:{ temperature:0.4, maxOutputTokens:8192 }
       })
     });
     if(!res.ok){
@@ -2184,11 +2232,18 @@ var RECITERS = [
   function getNote(code){ try{ return localStorage.getItem(noteKey(code))||'' }catch(e){ return '' } }
   function saveNote(code,val){ try{ localStorage.setItem(noteKey(code),val||'') }catch(e){} }
 
+  /* ===== أسماء الأيام ===== */
+  function dayLabel(i){
+    var ord = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+    if(i < 10) return 'اليوم ' + ord[i];
+    return 'اليوم ' + (i+1);
+  }
+
   /* ===== برومبت Gemini ===== */
-  function buildPrompt(studentName, analysis, teacherNote){
+  function buildPrompt(studentName, analysis, teacherNote, daysCount){
     var lines = [];
     lines.push('أنت خبير تربوي في تحفيظ القرآن الكريم وتعليم التجويد.');
-    lines.push('حلّل سجل الطالب التالي واقترح خطة أسبوعية عملية ومفصلة (7 أيام: اليوم الأول إلى اليوم السابع).');
+    lines.push('حلّل سجل الطالب التالي واقترح خطة عملية لـ ' + daysCount + ' يوماً (اليوم 1 إلى اليوم ' + daysCount + ').');
     lines.push('');
     lines.push('الطالب: ' + studentName);
     lines.push('عدد التقارير: ' + analysis.reportCount + ' — عدد الأجزاء: ' + analysis.totalJuz + ' — إجمالي الأخطاء: ' + analysis.totalErrors);
@@ -2206,14 +2261,16 @@ var RECITERS = [
     }
     lines.push('');
     lines.push('المطلوب بدقة:');
-    lines.push('1. اكتب "summary" (جملتان أو ثلاث بلغة عربية فصيحة دافئة) يلخص وضع الطالب وما حققه وأهم أهدافه هذا الأسبوع.');
-    lines.push('2. اكتب 7 أيام (اليوم الأول ... اليوم السابع). لكل يوم ثلاث فقرات عملية محددة وقابلة للتنفيذ:');
-    lines.push('   - new_memorization: الحفظ الجديد (مثال: احفظ 3 صفحات جديدة من موضع توقفك في الجزء كذا، واربطها بآخر ما حفظت).');
-    lines.push('   - review: المراجعة (مراجعة قريبة/بعيدة للأجزاء ذات الأولوية، مع ذكر السور أو المتشابهات إن وجدت).');
-    lines.push('   - tajweed: التلاوة والتجويد (درس أو مهارة تجويدية ترتبط بأخطائه أو بمستواه، مع تمرين قراءة/استماع).');
+    lines.push('1. اكتب "summary" (جملتان إلى ثلاث بلغة عربية فصيحة دافئة) يلخص وضع الطالب وأهدافه خلال هذه المدة.');
+    lines.push('2. اكتب ' + daysCount + ' يوماً بالضبط (اليوم 1 ... اليوم ' + daysCount + '). لكل يوم ثلاث فقرات عملية:');
+    lines.push('   - new_memorization: الحفظ الجديد.');
+    lines.push('   - review: المراجعة.');
+    lines.push('   - tajweed: التلاوة والتجويد.');
     lines.push('3. اجعل الأسلوب تربوياً مشجعاً ومحدداً.');
-    lines.push('4. أرجع JSON فقط بدون أي markdown أو شرح:');
-    lines.push('{"summary":"...","days":[{"day":"اليوم الأول","new_memorization":"...","review":"...","tajweed":"..."}]}');
+    if(daysCount > 14) lines.push('4. اجعل كل يوم مختصراً (سطر أو سطرين لكل فقرة) لتجنب الطول.');
+    lines.push('5. أرجع JSON فقط بدون أي markdown أو شرح:');
+    lines.push('{"summary":"...","days":[{"day":"اليوم 1","new_memorization":"...","review":"...","tajweed":"..."}]}');
+    lines.push('عدد العناصر في "days" يجب أن يكون بالضبط ' + daysCount + '.');
     return lines.join('\n');
   }
 
@@ -2227,7 +2284,7 @@ var RECITERS = [
       summary: obj.summary || '',
       days: obj.days.map(function(d,i){
         return {
-          day: d.day || ('اليوم '+(i+1)),
+          day: d.day || ('اليوم ' + (i+1)),
           new_memorization: d.new_memorization || '—',
           review: d.review || '—',
           tajweed: d.tajweed || '—'
@@ -2236,13 +2293,14 @@ var RECITERS = [
     };
   }
 
-  /* ===== الخطة الذكية الاحتياطية (نفس هيكل النموذج) ===== */
-  function buildSmartPlan(analysis, studentName, teacherNote){
-    var daysNames = ['اليوم الأول','اليوم الثاني','اليوم الثالث','اليوم الرابع','اليوم الخامس','اليوم السادس','اليوم السابع'];
+  /* ===== الخطة الذكية الاحتياطية ===== */
+  function buildSmartPlan(analysis, studentName, teacherNote, daysCount){
     var juzList = analysis.juzDetails;
-    var topJuz = juzList.length ? juzList[0].juz : 'المحفوظ';
     var topJ = juzList[0] || {juz:'المحفوظ', errors:{'نسيان':0,'ترددات':0,'أخطاء لغوية':0}, tajweedErrors:{}, surahs:[]};
-    var summary = 'سجّل الطالب '+analysis.reportCount+' تقريراً في '+analysis.totalJuz+' جزء، بإجمالي '+analysis.totalErrors+' خطأ. الأولوية الكبرى حالياً لـ '+topJuz+''
+    var topJuz = topJ.juz;
+
+    var summary = 'سجّل الطالب '+analysis.reportCount+' تقريراً في '+analysis.totalJuz+' جزء، بإجمالي '+analysis.totalErrors+' خطأ. '
+      + 'خطة مراجعة لـ '+daysCount+' يوماً، الأولوية الكبرى لـ '+topJuz
       + (topJ.errors['نسيان'] ? ' (تكرار النسيان: '+topJ.errors['نسيان']+')' : '')
       + (teacherNote ? '، مع مراعاة ملاحظات المعلم: '+teacherNote.slice(0,80) : '') + '.';
 
@@ -2250,17 +2308,17 @@ var RECITERS = [
     juzList.forEach(function(j){ Object.keys(j.tajweedErrors).forEach(function(k){ if(tajweedList.indexOf(k)===-1) tajweedList.push(k); }); });
 
     var days = [];
-    for(var i=0;i<7;i++){
-      var jd = juzList[i % juzList.length] || topJ;
+    for(var i=0;i<daysCount;i++){
+      var jd = juzList[i % Math.max(1, juzList.length)] || topJ;
       var surahsTxt = jd.surahs.length ? ' (سور: '+jd.surahs.slice(0,3).join('، ')+')' : '';
       var errNote = [];
       if(jd.errors['نسيان']) errNote.push(jd.errors['نسيان']+' نسيان');
       if(jd.errors['ترددات']) errNote.push(jd.errors['ترددات']+' تردد');
       if(jd.errors['أخطاء لغوية']) errNote.push(jd.errors['أخطاء لغوية']+' لغوي');
-      var tajCat = tajweedList[i % Math.max(1,tajweedList.length)] || 'أحكام التلاوة الأساسية';
-      var isNew = i < 4;
+      var tajCat = tajweedList.length ? tajweedList[i % tajweedList.length] : 'أحكام التلاوة الأساسية';
+      var isNew = (i % 5) !== 4;
       days.push({
-        day: daysNames[i],
+        day: dayLabel(i),
         new_memorization: isNew
           ? 'احفظ مقداراً جديداً من موضع توقفك في '+jd.juz+' بتركيز وربطه بآخر ما حفظت، ثم اعرضه على المعلم.'
           : 'ثبّت حفظك في '+jd.juz+' وتأكد من إتقان مواضع التردد قبل الانتقال لمقدار جديد.',
@@ -2272,7 +2330,7 @@ var RECITERS = [
     return {summary:summary, days:days};
   }
 
-  /* ===== عرض ورقة الخطة (مثل النموذج) ===== */
+  /* ===== عرض ورقة الخطة ===== */
   function renderPlanSheet(studentCode, studentName, planData, noteVal, loading){
     var daysHtml = '';
     if(loading){
@@ -2298,6 +2356,18 @@ var RECITERS = [
       +'<div class="ps-note-box">'
         +'<label class="ps-note-label">ملاحظاتك عن تلاوة الطالب وتقدمه (تُستخدم لتخصيص الخطة)</label>'
         +'<textarea id="psNote" class="ps-note-input" placeholder="مثال: يتعثر في متشابهات سورة البقرة، ويحتاج ضبط الغنة والمدود.">'+esc(noteVal)+'</textarea>'
+        +'<div class="ps-days-row">'
+          +'<label>مدة الخطة:</label>'
+          +'<select id="psDaysSel" class="ps-days-select">'
+            +'<option value="7">أسبوع (7 أيام)</option>'
+            +'<option value="14">أسبوعان (14 يوم)</option>'
+            +'<option value="30">شهر (30 يوم)</option>'
+            +'<option value="60">شهران (60 يوم)</option>'
+            +'<option value="custom">مخصص</option>'
+          +'</select>'
+          +'<input type="number" id="psDaysCustom" class="ps-days-input" min="1" max="365" placeholder="عدد الأيام" hidden>'
+          +'<span class="ps-days-hint">أكثر من 30 يوماً تُستخدم الخطة التلقائية</span>'
+        +'</div>'
         +'<div class="ps-note-row"><button type="button" class="ps-btn-green" id="psRefreshBtn">✨ تحديث الخطة</button></div>'
       +'</div>'
       +(!loading && planData && planData.summary ? '<div class="ps-summary">'+esc(planData.summary)+'</div>' : '')
@@ -2310,20 +2380,28 @@ var RECITERS = [
       +'</div></div>'
     );
     modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
+    initDaysUI();
 
     gid('psRefreshBtn').onclick = function(){
       var noteTxt = gid('psNote').value.trim();
+      var days = readDaysFromUI();
       saveNote(studentCode, noteTxt);
-      generateAndRender(studentCode, studentName, noteTxt);
+      savePlanDays(days);
+      generateAndRender(studentCode, studentName, noteTxt, days);
     };
+
     if(gid('psSavePlans')){
       gid('psSavePlans').onclick = async function(){
         try{
           var noteTxt = gid('psNote').value.trim();
           saveNote(studentCode, noteTxt);
-          for(var i=0;i<planData.days.length;i++){
-            var d = planData.days[i];
-            await db.from('plans').insert([{
+          var count = planData.days.length;
+          if(count > 30){
+            var ok = await confirmModal('حفظ '+count+' مقرر','سيتم إنشاء '+count+' مقرر في تبويب المقررات. متابعة؟','حفظ الكل');
+            if(!ok) return;
+          }
+          var rows = planData.days.map(function(d){
+            return {
               student: studentName,
               student_code: String(studentCode),
               teacher_code: session.code,
@@ -2332,13 +2410,16 @@ var RECITERS = [
               details: 'الحفظ الجديد: '+d.new_memorization+' | المراجعة: '+d.review+' | التلاوة والتجويد: '+d.tajweed,
               due_date: null,
               status: 'قيد التنفيذ'
-            }]);
-          }
-          toast('تم حفظ الخطة في المقررات ✓');
+            };
+          });
+          var res = await db.from('plans').insert(rows);
+          if(res.error) throw res.error;
+          toast('تم حفظ '+count+' مقرر ✓');
           closeModal(); await refresh();
         }catch(e){ toast('خطأ: '+e.message,'error'); }
       };
     }
+
     if(gid('psCopyWa')){
       gid('psCopyWa').onclick = function(){
         var lines = ['📖 خطة مراجعة — '+studentName, '', planData.summary, ''];
@@ -2355,14 +2436,16 @@ var RECITERS = [
   }
 
   /* ===== التوليد والدمج ===== */
-  async function generateAndRender(studentCode, studentName, noteVal){
+  async function generateAndRender(studentCode, studentName, noteVal, daysCount){
+    daysCount = daysCount || getPlanDays();
     var analysis = analyzeStudent(studentCode, studentName);
     if(!analysis){ toast('لا توجد تقارير كافية لتحليلها','error'); return; }
     renderPlanSheet(studentCode, studentName, null, noteVal, true);
+
     var key = await getGeminiKey();
-    if(key){
+    if(key && daysCount <= 30){
       try{
-        var prompt = buildPrompt(studentName, analysis, noteVal);
+        var prompt = buildPrompt(studentName, analysis, noteVal, daysCount);
         var text = await callGemini(prompt);
         var plan = parseGeminiPlan(text);
         renderPlanSheet(studentCode, studentName, plan, noteVal, false);
@@ -2371,15 +2454,17 @@ var RECITERS = [
         console.warn('Gemini failed, fallback to smart', e);
         toast('تعذر Gemini، تم استخدام الخطة الذكية التلقائية','info');
       }
+    } else if(daysCount > 30 && key){
+      toast('المدة طويلة — تم استخدام الخطة التلقائية','info');
     }
-    var smart = buildSmartPlan(analysis, studentName, noteVal);
+    var smart = buildSmartPlan(analysis, studentName, noteVal, daysCount);
     renderPlanSheet(studentCode, studentName, smart, noteVal, false);
   }
 
   window.__revShow = function(studentCode, studentName){
     currentPlanStudent = {code:studentCode, name:studentName};
     var noteVal = getNote(studentCode);
-    generateAndRender(studentCode, studentName, noteVal);
+    generateAndRender(studentCode, studentName, noteVal, getPlanDays());
   };
 
   /* ===== الأنماط ===== */
@@ -2387,98 +2472,10 @@ var RECITERS = [
     if(gid('psStyles')) return;
     var s=document.createElement('style'); s.id='psStyles';
     s.textContent=
-      '.modal:has(.ps-wrap){max-width:920px;background:#f8f6f0;color:#1f2937;border-radius:22px;overflow:hidden;border:0}'+
+      '.modal:has(.ps-wrap){max-width:920px;background:#f8f6f0;color:#1f2937;border-radius:22px;border:0;overflow:auto}'+
       '.modal:has(.ps-wrap) .modal-body{padding:0}'+
       '.ps-wrap{font-family:"Cairo",Tahoma,sans-serif;color:#1f2937;background:#f8f6f0}'+
-      '.ps-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#f3f0e8;border-bottom:1px solid #e5dfd3}'+
-      '.ps-head h2{margin:0;font-size:18px;font-weight:900;color:#14532d}'+
-      '.ps-close{background:#fff!important;color:#374151!important;border:1px solid #d6d0c4!important}'+
-      '.ps-body{padding:16px}'+
-      '.ps-note-box{background:#efebe2;border:1px solid #e2dcd0;border-radius:16px;padding:14px;margin-bottom:14px}'+
-      '.ps-note-label{display:block;font-weight:800;font-size:13px;color:#374151;margin-bottom:8px}'+
-      '.ps-note-input{width:100%;min-height:74px;background:#fff;border:1px solid #d6d0c4;border-radius:12px;padding:10px 12px;font:inherit;color:#1f2937;resize:vertical}'+
-      '.ps-note-row{display:flex;justify-content:flex-start;margin-top:10px}'+
-      '.ps-btn-green{background:#114b3c;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}'+
-      '.ps-summary{background:#dfeee2;border:1px solid #c5e0ca;color:#14532d;border-radius:16px;padding:14px 16px;font-size:13.5px;line-height:1.85;font-weight:700;margin-bottom:14px}'+
-      '.ps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}'+
-      '.ps-day{background:#efebe2;border:1px solid #e2dcd0;border-radius:16px;padding:14px;color:#1f2937}'+
-      '.ps-day-title{font-size:16px;font-weight:900;color:#111827;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #ded8cc}'+
-      '.ps-sub{font-size:12.5px;font-weight:900;color:#114b3c;margin-top:8px}'+
-      '.ps-text{font-size:12.5px;line-height:1.75;color:#374151;margin-top:2px}'+
-      '.ps-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid #e5dfd3}'+
-      '.ps-btn-outline{background:#fff;border:1px solid #d6d0c4;color:#374151;border-radius:12px;padding:9px 14px;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer}'+
-      '@media(max-width:600px){.ps-grid{grid-template-columns:1fr}}';
-    document.head.appendChild(s);
-  }
-
-  /* ===== زر الخطة في قائمة الطلاب + بطاقة الطالب ===== */
-  function hookStudentsList(){
-    var el = gid('studentsList'); if(!el) return;
-    var list = myStudents();
-    var cards = el.querySelectorAll('.stu-card');
-    cards.forEach(function(card, idx){
-      if(idx >= list.length) return;
-      var s = list[idx];
-      var actions = card.querySelector('.stu-actions');
-      if(actions && !actions.querySelector('.rev-gen-btn')){
-        var btn = document.createElement('button');
-        btn.className = 'btn gold small rev-gen-btn';
-        btn.textContent = '🧠 خطة';
-        btn.onclick = (function(student){ return function(){ window.__revShow(student.code, student.name); }; })(s);
-        actions.insertBefore(btn, actions.firstChild);
-      }
-    });
-  }
-  function injectStudentCard(){
-    var sum = gid('studentSummary');
-    if(!sum || gid('studentRevCard')) return;
-    var card = document.createElement('div');
-    card.id='studentRevCard'; card.className='card';
-    card.innerHTML='<div class="section-head"><h2>🧠 خطة المراجعة الذكية</h2></div>'
-      +'<p class="muted" style="margin-bottom:10px">يحلل النظام سجلك وملاحظات معلمك لتوليد خطة أسبوعية عملية (حفظ جديد، مراجعة، تلاوة وتجويد).</p>'
-      +'<button class="btn gold big" id="revGenBtn" style="width:100%">توليد خطة مراجعة</button>';
-    sum.parentNode.insertBefore(card, sum.nextSibling);
-    gid('revGenBtn').onclick=function(){
-      if(session && session.role==='student') window.__revShow(session.code, session.name);
-    };
-  }
-  function injectGeminiMenu(){
-    var menu = gid('profileMenu');
-    if(!menu || gid('geminiMenuItem')) return;
-    var btn=document.createElement('button');
-    btn.className='pm-item'; btn.id='geminiMenuItem'; btn.textContent='⚙️ إعدادات AI';
-    btn.onclick=function(){ menu.hidden=true; openGeminiConfigModal(); };
-    var logoutBtn=gid('pmLogout');
-    if(logoutBtn && logoutBtn.parentNode){
-      var sep=document.createElement('div'); sep.className='pm-sep';
-      logoutBtn.parentNode.insertBefore(sep,logoutBtn);
-      logoutBtn.parentNode.insertBefore(btn,logoutBtn);
-    } else menu.appendChild(btn);
-  }
-  function setupObservers(){
-    try{
-      var obs=new MutationObserver(function(muts){
-        for(var i=0;i<muts.length;i++){
-          if(muts[i].target.id==='studentSummary' || muts[i].target.id==='studentsList'){
-            hookStudentsList();
-            if(session && session.role==='student') injectStudentCard();
-            return;
-          }
-        }
-      });
-      var a=gid('studentSummary'), b=gid('studentsList');
-      if(a)obs.observe(a,{childList:true});
-      if(b)obs.observe(b,{childList:true});
-    }catch(e){}
-  }
-  function init(){
-    injectStyles(); injectGeminiMenu(); setupObservers();
-    if(session && session.role==='student') injectStudentCard();
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-  setTimeout(init,800); setTimeout(init,2000);
-})();
-</script>
+      '.ps-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#f3f0e8;border-bottom:1px solid #e5dfd3;position:sticky;top:0;z-index:3}'+
+      '.ps-head h2{margin:0
 </body>
 </html>
