@@ -2465,5 +2465,76 @@ var sync=function(){var h=!(session&&session.role==='teacher');btn.hidden=h;sep.
   setTimeout(init,800);setTimeout(init,2000);
 })();
 </script>
+<script>
+(function(){
+const DAY=864e5;
+const local=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const errCount=r=>(r.errors||[]).reduce((t,e)=>t+(Number(e.count)||0),0);
+function show(stu){
+  const mine=reports.filter(r=>String(r.student_code)===String(stu.code)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const today=new Date(local(new Date()));
+  const map=[],alerts=[];
+  for(let n=1;n<=30;n++){
+    const rs=mine.filter(r=>r.juz==='الجزء '+n);
+    let color='rgba(128,128,128,.25)';
+    if(rs.length){
+      const age=Math.round((today-new Date(rs[0].date))/DAY);
+      const errs=rs.filter(r=>r.date===rs[0].date).reduce((t,r)=>t+errCount(r),0);
+      const why=[];
+      if(age>30)why.push('لم يُسمَّع منذ '+age+' يوماً');
+      if(errs>5)why.push(errs+' أخطاء في آخر تسميع');
+      color=why.length?'#d97706':'#15803d';
+      if(why.length)alerts.push('الجزء '+n+': '+why.join('، '));
+    }
+    map.push('<div style="background:'+color+';border-radius:10px;padding:10px 0;text-align:center;font-weight:800">'+n+'</div>');
+  }
+  const since=local(new Date(Date.now()-29*DAY));
+  const month=mine.filter(r=>r.date>=since);
+  const att=attendance.filter(a=>String(a.student_code)===String(stu.code)&&a.date>=since);
+  const c=s=>att.filter(a=>a.status===s).length;
+  const juz=[...new Set(month.map(r=>r.juz).filter(Boolean))];
+  const text=['تقرير الطالب: '+stu.name,'آخر 30 يوماً (حتى '+local(new Date())+')','',
+    'الحضور: حاضر '+c('حاضر')+'، متأخر '+c('متأخر')+'، غائب '+c('غائب')+'، مستأذن '+c('مستأذن'),
+    'أيام التسميع: '+new Set(month.map(r=>r.date)).size,
+    'ما سُمّع: '+(juz.join('، ')||'لا يوجد'),
+    'مجموع الأخطاء: '+month.reduce((t,r)=>t+errCount(r),0),
+    'يحتاج مراجعة: '+(alerts.map(a=>a.split(':')[0]).join('، ')||'لا يوجد')].join('\n');
+  const teacher=session&&session.role==='teacher';
+  openModal('<div class="modal-head"><h2>متابعة '+esc(stu.name)+'</h2><button class="icon-btn" data-close>✕</button></div>'
+    +'<h3>خريطة الأجزاء</h3><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">'+map.join('')+'</div>'
+    +'<p class="muted">أخضر: سُمّع حديثاً. برتقالي: يحتاج مراجعة. رمادي: لا يوجد تقرير.</p>'
+    +'<h3>تنبيهات المراجعة</h3>'+(alerts.length?alerts.map(a=>'<p>• '+esc(a)+'</p>').join(''):'<p class="muted">لا توجد تنبيهات.</p>')
+    +(teacher?'<h3>تقرير ولي الأمر</h3><div style="white-space:pre-wrap">'+esc(text)+'</div><button class="btn gold big" id="parentSend" style="width:100%;margin-top:12px">إرسال واتساب</button>':''));
+  document.querySelectorAll('.modal [data-close]').forEach(b=>b.onclick=closeModal);
+  const send=document.getElementById('parentSend');
+  if(send)send.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+}
+function button(stu){
+  const b=document.createElement('button');
+  b.className='btn gold small follow-btn';b.textContent='📊 متابعة';b.onclick=()=>show(stu);return b;
+}
+function hook(){
+  if(!session)return;
+  if(session.role==='teacher'){
+    const list=myStudents();
+    document.querySelectorAll('#studentsList .stu-card').forEach((card,i)=>{
+      const near=card.querySelector('.rev-gen-btn');
+      if(list[i]&&near&&!card.querySelector('.follow-btn'))near.parentNode.insertBefore(button(list[i]),near);
+    });
+  }else{
+    const sum=document.getElementById('studentSummary');
+    if(sum&&!document.getElementById('myFollow')){
+      const b=button({code:session.code,name:session.name});
+      b.id='myFollow';b.onclick=()=>show({code:session.code,name:session.name});
+      b.style.cssText='width:100%;margin-bottom:12px';sum.parentNode.insertBefore(b,sum);
+    }
+  }
+  const mf=document.getElementById('myFollow');if(mf)mf.hidden=session.role!=='student';
+}
+let timer;
+new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(hook,150)}).observe(document.body,{childList:true,subtree:true});
+hook();
+})();
+</script>
 </body>
 </html>
