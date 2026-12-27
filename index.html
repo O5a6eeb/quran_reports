@@ -2501,20 +2501,67 @@ function show(stu){
     'يحتاج مراجعة: '+(alerts.map(a=>a.split(':')[0]).join('، ')||'لا يوجد')].join('\n');
   const teacher=session&&session.role==='teacher';
   openModal('<div class="modal-head"><h2>متابعة '+esc(stu.name)+'</h2><button class="icon-btn" data-close>✕</button></div>'
-    +'<h3>خريطة الأجزاء</h3><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">'+map.join('')+'</div>'
+    +'<div id="pdfArea" style="padding:12px"><h2>'+esc(stu.name)+' · '+local(new Date())+'</h2><h3>خريطة الأجزاء</h3><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">'+map.join('')+'</div>'
     +'<p class="muted">أخضر: سُمّع حديثاً. برتقالي: يحتاج مراجعة. رمادي: لا يوجد تقرير.</p>'
     +'<h3>تنبيهات المراجعة</h3>'+(alerts.length?alerts.map(a=>'<p>• '+esc(a)+'</p>').join(''):'<p class="muted">لا توجد تنبيهات.</p>')
-    +(teacher?'<h3>تقرير ولي الأمر</h3><div style="white-space:pre-wrap">'+esc(text)+'</div><button class="btn gold big" id="parentSend" style="width:100%;margin-top:12px">إرسال واتساب</button>':''));
+    +(teacher?'<h3>تقرير ولي الأمر</h3><div style="white-space:pre-wrap">'+esc(text)+'</div>':'')+'</div>'+(teacher?'<button class="btn gold big" id="parentSend" style="width:100%;margin-top:12px">إرسال PDF</button>':''));
   document.querySelectorAll('.modal [data-close]').forEach(b=>b.onclick=closeModal);
   const send=document.getElementById('parentSend');
-  if(send)send.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+  if(send)send.onclick=()=>sendPdf('تقرير-'+stu.name);
 }
 function button(stu){
   const b=document.createElement('button');
   b.className='btn gold small follow-btn';b.textContent='📊 متابعة';b.onclick=()=>show(stu);return b;
 }
+const load=u=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=u;t.onload=ok;t.onerror=()=>{t.remove();no(new Error('تعذر تحميل أداة PDF'))};document.head.appendChild(t)});
+async function sendPdf(name){
+  try{
+    toast('جارٍ تجهيز الملف','info');
+    if(!window.html2canvas)await load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if(!window.jspdf)await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const el=document.getElementById('pdfArea');
+    const bg=getComputedStyle(el.closest('.modal')).backgroundColor;
+    const cv=await html2canvas(el,{scale:2,backgroundColor:bg});
+    const w=210,h=cv.height*w/cv.width;
+    const pdf=new jspdf.jsPDF({unit:'mm',format:[w,Math.max(h,297)]});
+    pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,w,h);
+    const file=new File([pdf.output('blob')],name+'.pdf',{type:'application/pdf'});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}
+    catch(e){if(e.name==='AbortError')return}
+    pdf.save(file.name);toast('تم تنزيل الملف');
+  }catch(e){toast(e.message,'error')}
+}
+async function monthly(month){
+  const [y,m]=month.split('-').map(Number);
+  const q=await db.from('attendance').select('student_code,date,status').gte('date',month+'-01').lte('date',month+'-'+new Date(y,m,0).getDate());
+  if(q.error){toast(q.error.message,'error');return}
+  const rows=myStudents().map(st=>{
+    const days={};q.data.filter(a=>String(a.student_code)===String(st.code)).forEach(a=>days[a.date]=a.status);
+    const v=Object.values(days),c=x=>v.filter(z=>z===x).length;
+    const done=c('حاضر')+c('متأخر');
+    return '<tr><td>'+esc(st.name)+'</td><td><b>'+done+' / 8</b></td><td>'+c('غائب')+'</td><td>'+c('مستأذن')+'</td></tr>';
+  }).join('');
+  openModal('<div class="modal-head"><h2>حصص الشهر</h2><button class="icon-btn" data-close>✕</button></div>'
+    +'<input type="month" id="monthPick" value="'+month+'">'
+    +'<div id="pdfArea" style="padding:12px"><h3>حصص شهر '+month+'</h3><table style="width:100%;text-align:center"><thead><tr><th>الطالب</th><th>المنجز</th><th>غياب</th><th>استئذان</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    +'<button class="btn gold big" id="monthPdf" style="width:100%">إرسال PDF</button>');
+  document.querySelectorAll('.modal [data-close]').forEach(b=>b.onclick=closeModal);
+  document.getElementById('monthPick').onchange=e=>{if(e.target.value)monthly(e.target.value)};
+  document.getElementById('monthPdf').onclick=()=>sendPdf('حصص-'+month);
+}
+function monthButton(){
+  const list=document.getElementById('studentsList');
+  let b=document.getElementById('monthBtn');
+  if(!b&&list){
+    b=document.createElement('button');b.id='monthBtn';b.className='btn gold big';b.textContent='🧾 حصص الشهر';
+    b.style.cssText='width:100%;margin-bottom:12px';b.onclick=()=>monthly(local(new Date()).slice(0,7));
+    list.parentNode.insertBefore(b,list);
+  }
+  if(b)b.hidden=session.role!=='teacher';
+}
 function hook(){
   if(!session)return;
+  monthButton();
   if(session.role==='teacher'){
     const list=myStudents();
     document.querySelectorAll('#studentsList .stu-card').forEach((card,i)=>{
