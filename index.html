@@ -215,6 +215,24 @@ th{background:var(--teal1);color:#fff;font-weight:800}
 .sk-line.w30{width:30%}.sk-line.w50{width:50%}.sk-line.w70{width:70%}
 @keyframes shim{0%{background-position:-300px 0}100%{background-position:300px 0}}
 </style>
+<style id="newLook">
+:root,:root[data-theme=dark]{--bg:#071a22}
+html[data-theme=dark] body{background:#071a22;color:#eef6f8}
+body{line-height:1.7}
+html[data-theme=dark] .card,html[data-theme=dark] .stat-card,html[data-theme=dark] .ring-card,html[data-theme=dark] .stu-card,html[data-theme=dark] .report-card,html[data-theme=dark] .modal{background:#0f2a36;border-color:#1d4656;box-shadow:none}
+.card,.stat-card,.ring-card,.stu-card,.report-card{border-radius:18px}
+.card{padding:18px;margin-bottom:14px}
+.btn{min-height:44px;border-radius:14px;font-weight:800;box-shadow:none}
+.btn.gold{background:#f5b942;color:#1d1504;border-color:#f5b942}
+.btn.big{min-height:52px;font-size:16px}
+input,select,textarea{min-height:48px;border-radius:12px}
+.muted{font-size:13.5px}
+h2{font-size:19px}h3{font-size:16px}
+html[data-theme=dark] .modal.plan-modal,html[data-theme=dark] .modal.plan-modal .ps-day,html[data-theme=dark] .modal.plan-modal .ps-note-box{background:#0f2a36;color:#eef6f8;border-color:#1d4656}
+html[data-theme=dark] .modal.plan-modal :is(h2,label,.ps-day-title,.ps-text,.ps-sub,.ps-note-box div){color:#eef6f8}
+html[data-theme=dark] .modal.plan-modal .ps-sub{color:#f5b942}
+html[data-theme=dark] .modal.plan-modal :is(input,select,textarea,.ps-btn-outline){background:#071a22;color:#eef6f8;border-color:#2a5566}
+</style>
 </head>
 <body>
 <div id="loadingBar" class="loading-bar"></div>
