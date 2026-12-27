@@ -2539,13 +2539,25 @@ async function monthly(month){
     const days={};q.data.filter(a=>String(a.student_code)===String(st.code)).forEach(a=>days[a.date]=a.status);
     const v=Object.values(days),c=x=>v.filter(z=>z===x).length;
     const done=c('حاضر')+c('متأخر');
-    return '<tr><td>'+esc(st.name)+'</td><td><b>'+done+' / 8</b></td><td>'+c('غائب')+'</td><td>'+c('مستأذن')+'</td></tr>';
+    return '<tr><td>'+esc(st.name)+'</td><td><b>'+done+' / 8</b></td><td>'+c('غائب')+'</td><td>'+c('مستأذن')+'</td><td data-html2canvas-ignore><button class="btn gold small one-pdf" data-code="'+esc(st.code)+'">سجله</button></td></tr>';
   }).join('');
   openModal('<div class="modal-head"><h2>حصص الشهر</h2><button class="icon-btn" data-close>✕</button></div>'
     +'<input type="month" id="monthPick" value="'+month+'">'
-    +'<div id="pdfArea" style="padding:12px"><h3>حصص شهر '+month+'</h3><table style="width:100%;text-align:center"><thead><tr><th>الطالب</th><th>المنجز</th><th>غياب</th><th>استئذان</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    +'<div id="pdfArea" style="padding:12px"><h3>حصص شهر '+month+'</h3><table style="width:100%;text-align:center"><thead><tr><th>الطالب</th><th>المنجز</th><th>غياب</th><th>استئذان</th><th data-html2canvas-ignore></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     +'<button class="btn gold big" id="monthPdf" style="width:100%">إرسال PDF</button>');
   document.querySelectorAll('.modal [data-close]').forEach(b=>b.onclick=closeModal);
+  document.querySelectorAll('.one-pdf').forEach(b=>b.onclick=()=>{
+    const st=myStudents().find(x=>String(x.code)===b.dataset.code);
+    const list=q.data.filter(a=>String(a.student_code)===b.dataset.code).sort((a,z)=>a.date.localeCompare(z.date));
+    const days={};list.forEach(a=>days[a.date]=a.status);
+    const done=Object.values(days).filter(v=>v==='حاضر'||v==='متأخر').length;
+    openModal('<div class="modal-head"><h2>سجل الحصص</h2><button class="icon-btn" data-close>✕</button></div>'
+      +'<div id="pdfArea" style="padding:12px"><h3>'+esc(st.name)+' · شهر '+month+'</h3><p>الحصص المنجزة: <b>'+done+' / 8</b></p><table style="width:100%;text-align:center"><thead><tr><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>'
+      +Object.keys(days).map(d=>'<tr><td>'+esc(d)+'</td><td>'+esc(days[d])+'</td></tr>').join('')+'</tbody></table></div>'
+      +'<button class="btn gold big" id="onePdf" style="width:100%">إرسال PDF</button>');
+    document.querySelector('.modal [data-close]').onclick=()=>monthly(month);
+    document.getElementById('onePdf').onclick=()=>sendPdf('حصص-'+st.name+'-'+month);
+  });
   document.getElementById('monthPick').onchange=e=>{if(e.target.value)monthly(e.target.value)};
   document.getElementById('monthPdf').onclick=()=>sendPdf('حصص-'+month);
 }
