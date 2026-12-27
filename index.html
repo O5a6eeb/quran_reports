@@ -233,6 +233,7 @@ html[data-theme=dark] .modal.plan-modal :is(h2,label,.ps-day-title,.ps-text,.ps-
 html[data-theme=dark] .modal.plan-modal .ps-sub{color:#f5b942}
 html[data-theme=dark] .modal.plan-modal :is(input,select,textarea,.ps-btn-outline){background:#071a22;color:#eef6f8;border-color:#2a5566}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="loadingBar" class="loading-bar"></div>
@@ -1903,6 +1904,13 @@ var RECITERS = [
     audioEl.onended=function(){playingAyah=null;updatePlayingUI()};
   }
 
+  function playSeq(queue,i){
+    var a=queue[i];
+    audioEl=new Audio(a.audio);playingAyah=a.number;updatePlayingUI();
+    audioEl.play().catch(function(){toast('تعذر تشغيل الصوت','error')});
+    audioEl.onended=function(){if(i+1<queue.length)playSeq(queue,i+1);else{playingAyah=null;updatePlayingUI()}};
+  }
+
   function renderQuranContent(container){
     if(!container)return;
     var opts=SURAHS.map(function(s){return '<option value="'+s.n+'">'+s.n+'. سورة '+s.name+' ('+s.ayah+' آية)</option>'}).join('');
@@ -1935,22 +1943,40 @@ var RECITERS = [
       var ayahs=await fetchSurah(n,currentReciter);
       loading.style.display='none';
       var s=surahInfo(n);
-      var ayahHtml=ayahs.map(function(a){
-        return '<div class="q-ayah" data-num="'+a.number+'">'
-          +'<div class="q-ayah-num">'+a.number+'</div>'
-          +'<div class="q-ayah-text">'+a.text+'</div>'
-          +(a.audio?'<button class="q-play" onclick="window.__qPlay('+a.number+',\''+a.audio+'\')">▶</button>':'')
-          +'</div>';
-      }).join('');
-      list.innerHTML=
-        '<div class="q-surah-header">سورة '+s.name+'</div>'
-        +'<div class="q-ayahs">'+ayahHtml+'</div>'
-        +'<div class="q-nav">'
-        +'<button class="btn secondary small" onclick="window.__qNav('+(n>1?n-1:1)+')">◀ السورة السابقة</button>'
-        +'<button class="btn secondary small" onclick="window.__qNav('+(n<114?n+1:114)+')">السورة التالية ▶</button>'
-        +'</div>';
+      var size=Number(localStorage.getItem('qSize'))||26;
+      var html=ayahs.map(function(a){return '<span class="q-ayah" data-num="'+a.number+'"><span class="q-t">'+a.text+'</span> <span class="q-n">﴿'+a.number.toLocaleString('ar-EG')+'﴾</span> </span>'}).join('');
+      list.innerHTML='<div class="q-tools"><button class="btn secondary small" id="qSmall">أ−</button><button class="btn secondary small" id="qBig">أ+</button><button class="btn secondary small" id="qTest">وضع الاختبار</button></div>'
+        +'<div class="q-rep"><label>من آية<input type="number" id="qFrom" min="1" value="1"></label><label>إلى<input type="number" id="qTo" min="1" value="'+Math.min(5,ayahs.length)+'"></label><label>التكرار<input type="number" id="qTimes" min="1" max="50" value="3"></label></div>'
+        +'<button class="btn gold" id="qRepeat" style="width:100%">تشغيل وتكرار المقطع</button>'
+        +'<div class="q-surah-header">سورة '+s.name+'</div>'
+        +'<div class="q-page" id="qPage" style="font-size:'+size+'px">'+html+'</div>'
+        +'<div class="q-nav"><button class="btn secondary small" onclick="window.__qNav('+(n>1?n-1:1)+')">السورة السابقة</button><button class="btn secondary small" onclick="window.__qNav('+(n<114?n+1:114)+')">السورة التالية</button></div>';
+      var page=gid('qPage');
+      function zoom(d){size=Math.max(20,Math.min(44,size+d));page.style.fontSize=size+'px';localStorage.setItem('qSize',size)}
+      gid('qSmall').onclick=function(){zoom(-2)};
+      gid('qBig').onclick=function(){zoom(2)};
+      gid('qTest').onclick=function(){
+        var on=page.classList.toggle('test');
+        page.querySelectorAll('.shown').forEach(function(x){x.classList.remove('shown')});
+        this.textContent=on?'إنهاء الاختبار':'وضع الاختبار';
+        if(on)toast('اضغط على الآية لإظهارها','info');
+      };
+      page.onclick=function(e){
+        var el=e.target.closest('.q-ayah');if(!el)return;
+        var num=Number(el.dataset.num);saveLast(n,num);
+        if(page.classList.contains('test')){el.classList.toggle('shown');return}
+        playAyah(num,ayahs[num-1].audio);
+      };
+      gid('qRepeat').onclick=function(){
+        var from=Math.max(1,Number(gid('qFrom').value)||1),to=Math.min(ayahs.length,Number(gid('qTo').value)||from),times=Math.max(1,Math.min(50,Number(gid('qTimes').value)||1));
+        if(to<from){toast('تأكد من أرقام الآيات','error');return}
+        var part=ayahs.slice(from-1,to).filter(function(x){return x.audio}),queue=[];
+        for(var i=0;i<times;i++)queue=queue.concat(part);
+        stopAudio();if(queue.length)playSeq(queue,0);
+      };
       gid('qSurahSel').value=n;
-      saveLast(n,1);
+      var lp=loadLast();if(!lp||lp.s!==n)saveLast(n,1);
+      else{var here=gid('qPage').querySelector('[data-num="'+lp.a+'"]');if(here&&lp.a>1)here.scrollIntoView({block:'center'})}
     }catch(e){
       loading.style.display='none';
       list.innerHTML='<p class="empty">تعذر تحميل السورة. تحقق من الاتصال بالإنترنت.</p>';
@@ -1987,6 +2013,10 @@ var RECITERS = [
       '.q-ayah-num{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--amber));color:#1d1504;font-weight:900;display:grid;place-items:center;font-size:13px}'+
       '.q-ayah-text{flex:1;font-size:20px;line-height:2;font-family:"Amiri","Noto Naskh Arabic","Cairo",serif;direction:rtl;color:var(--text)}'+
       '.q-play{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--gold2);font-size:16px;cursor:pointer}'+
+      '.q-tools{display:flex;gap:8px;margin:12px 0}.q-rep{display:flex;gap:8px;margin-bottom:8px}.q-rep label{flex:1}.q-rep input{width:100%}'+
+      '.q-page{font-family:"Amiri Quran","Amiri",serif;line-height:2.4;text-align:justify;direction:rtl}'+
+      '.q-page .q-ayah{display:inline;padding:0;border:0;background:none;cursor:pointer}.q-page .q-ayah.playing{background:rgba(245,185,66,.25)}'+
+      '.q-n{color:var(--gold2)}.q-page.test .q-ayah:not(.shown) .q-t{color:transparent;background:rgba(128,128,128,.3);border-radius:6px}'+
       '.q-nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}';
     document.head.appendChild(s);
   }
