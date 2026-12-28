@@ -232,6 +232,12 @@ html[data-theme=dark] .modal.plan-modal,html[data-theme=dark] .modal.plan-modal 
 html[data-theme=dark] .modal.plan-modal :is(h2,label,.ps-day-title,.ps-text,.ps-sub,.ps-note-box div){color:#eef6f8}
 html[data-theme=dark] .modal.plan-modal .ps-sub{color:#f5b942}
 html[data-theme=dark] .modal.plan-modal :is(input,select,textarea,.ps-btn-outline){background:#071a22;color:#eef6f8;border-color:#2a5566}
+html[data-theme=light]{--bg:#eef5f6;--text:#10282f;--muted:#4a6670;--border:#cfe0e4;--gold2:#8a5a00}
+html[data-theme=light] body{background:#eef5f6;color:#10282f}
+html[data-theme=light] :is(.card,.stat-card,.ring-card,.stu-card,.report-card,.modal){background:#fff;color:#10282f;border:1px solid #cfe0e4;box-shadow:none}
+html[data-theme=light] .btn.secondary{background:#e3eff1;color:#0b4a5a;border:1px solid #bcd5db}
+html[data-theme=light] :is(input,select,textarea){background:#fff;color:#10282f;border:1px solid #bcd5db}
+html[data-theme=light] .modal:not(.welcome *) :is(h2,h3,label,b){color:#10282f}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
 </head>
@@ -2707,6 +2713,107 @@ function hook(){
 }
 let timer;
 new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(hook,150)}).observe(document.body,{childList:true,subtree:true});
+hook();
+})();
+</script>
+<script>
+(function(){
+const GOV={'عمّان':[31.95,35.91],'إربد':[32.56,35.85],'الزرقاء':[32.07,36.09],'البلقاء':[32.04,35.73],'مادبا':[31.72,35.79],'الكرك':[31.18,35.70],'الطفيلة':[30.84,35.60],'معان':[30.19,35.73],'العقبة':[29.53,35.01],'جرش':[32.28,35.90],'عجلون':[32.33,35.75],'المفرق':[32.34,36.21]};
+const PR=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
+const ST=[['لم تُسجَّل','transparent'],['في وقتها ✓','#15803d'],['متأخرة','#b45309']];
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Amman'}).format(new Date());
+const shift=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const weekStart=d=>shift(d,-((new Date(d+'T12:00:00Z').getUTCDay()+1)%7));
+const blank=d=>({student_code:session.code,date:d,prayers:[0,0,0,0,0],morning:false,evening:false,sadaqa:false});
+const head=t=>'<div class="modal-head"><h2>'+t+'</h2><button class="icon-btn" data-close>✕</button></div>';
+const bindClose=()=>document.querySelectorAll('.modal [data-close]').forEach(b=>b.onclick=closeModal);
+const ring=p=>'<div style="width:120px;height:120px;margin:8px auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f5b942 '+p+'%,rgba(128,128,128,.25) 0)"><div style="width:96px;height:96px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:24px;font-weight:900">'+p+'%</div></div>';
+let chain=Promise.resolve(),clock;
+
+async function student(){
+  const now=today(),start=weekStart(now);let sel=now,times=null;
+  const q=await db.from('worship').select('*').gte('date',start).lte('date',shift(start,6));
+  if(q.error){toast(q.error.message,'error');return}
+  const data={};q.data.forEach(r=>data[r.date]=r);
+  openModal(head('🕌 عباداتي')+'<label>المحافظة<select id="wGov">'+Object.keys(GOV).map(g=>'<option>'+g+'</option>').join('')+'</select></label><p id="wNext" style="text-align:center;font-weight:800"></p><div id="wBody"></div>');
+  bindClose();
+  const gov=document.getElementById('wGov'),body=document.getElementById('wBody'),next=document.getElementById('wNext');
+  gov.value=localStorage.getItem('wGov')||'عمّان';
+  if(!gov.value)gov.value='عمّان';
+  function countdown(){
+    if(!next.isConnected){clearInterval(clock);return}
+    if(!times){next.textContent='';return}
+    const n=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Amman',hour:'2-digit',minute:'2-digit'}).format(new Date());
+    const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+    const p=PR.find(x=>mins(times[x[0]])>mins(n));
+    if(!p){next.textContent='انتهت صلوات اليوم';return}
+    const d=mins(times[p[0]])-mins(n);
+    next.textContent='الصلاة القادمة: '+p[1]+' بعد '+(d>59?Math.floor(d/60)+' س و':'')+(d%60)+' د';
+  }
+  async function loadTimes(){
+    times=null;draw();
+    try{
+      const [la,lo]=GOV[gov.value];
+      const r=await fetch('https://api.aladhan.com/v1/timings/'+now.split('-').reverse().join('-')+'?latitude='+la+'&longitude='+lo+'&method=23&timezonestring=Asia/Amman');
+      if(!r.ok)throw 0;
+      times=(await r.json()).data.timings;
+    }catch(e){toast('تعذر جلب مواقيت الصلاة','error')}
+    draw();countdown();
+  }
+  function save(row){
+    data[row.date]=row;draw();
+    chain=chain.then(()=>db.from('worship').upsert(row)).then(r=>{if(r.error)toast('لم يُحفظ: '+r.error.message,'error')});
+  }
+  function draw(){
+    const row=data[sel]||blank(sel);
+    const days=[0,1,2,3,4,5,6].map(i=>shift(start,i));
+    const past=days.filter(d=>d<=now);
+    const score=d=>{const r=data[d];return r?r.prayers.filter(x=>x>0).length+r.morning+r.evening:0};
+    const pct=Math.round(past.reduce((t,d)=>t+score(d),0)/(past.length*7)*100);
+    const names=['سبت','أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة'];
+    const toggle=(k,label,on)=>'<button class="btn '+(on?'gold':'secondary')+'" data-k="'+k+'" style="width:100%;margin-top:8px">'+(on?'✓ ':'')+label+'</button>';
+    body.innerHTML=ring(pct)
+      +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">'+days.map((d,i)=>'<button class="btn small '+(d===sel?'gold':'secondary')+'" data-d="'+d+'" '+(d>now?'disabled':'')+' style="padding:4px 0;font-size:11px">'+names[i]+'<br>'+score(d)+'/7</button>').join('')+'</div>'
+      +PR.map((p,i)=>'<button class="btn secondary" data-p="'+i+'" style="width:100%;margin-top:8px;display:flex;justify-content:space-between;background:'+ST[row.prayers[i]][1]+(row.prayers[i]?';color:#fff':'')+'"><span>'+p[1]+(times?' · '+times[p[0]].slice(0,5):'')+'</span><span>'+ST[row.prayers[i]][0]+'</span></button>').join('')
+      +toggle('morning','أذكار الصباح',row.morning)+toggle('evening','أذكار المساء',row.evening)
+      +toggle('sadaqa','صدقة هذا اليوم (تكفي مرة بالأسبوع)',row.sadaqa);
+    body.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{sel=b.dataset.d;draw()});
+    body.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const r={...row,prayers:row.prayers.slice()};r.prayers[b.dataset.p]=(r.prayers[b.dataset.p]+1)%3;save(r)});
+    body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>save({...row,[b.dataset.k]:!row[b.dataset.k]}));
+  }
+  gov.onchange=()=>{localStorage.setItem('wGov',gov.value);loadTimes()};
+  clearInterval(clock);clock=setInterval(countdown,30000);
+  loadTimes();
+}
+
+async function teacher(start){
+  const q=await db.rpc('worship_week',{p_start:start});
+  if(q.error){toast(q.error.message,'error');return}
+  const elapsed=Math.max(1,Math.min(7,Math.round((new Date(today())-new Date(start))/864e5)+1));
+  openModal(head('🕌 ملخص العبادات')+'<div class="actions"><button class="btn secondary" id="wPrev">السابق</button><b>أسبوع '+start+'</b><button class="btn secondary" id="wNxt">التالي</button></div>'
+    +q.data.map(r=>{const p=Math.round((Number(r.prayed)+Number(r.adhkar))/(elapsed*7)*100);
+      return '<div class="card"><b>'+esc(r.name)+' · '+p+'%</b><div style="height:8px;border-radius:8px;background:rgba(128,128,128,.25)"><div style="height:8px;border-radius:8px;background:#f5b942;width:'+p+'%"></div></div>'
+        +(Number(r.days)?'<p class="muted">الصلوات '+r.prayed+' من '+elapsed*5+' (في وقتها '+r.ontime+') · الأذكار '+r.adhkar+' من '+elapsed*2+' · الصدقة '+(r.sadaqa?'✓':'—')+'</p>':'<p class="muted">لم يسجّل هذا الأسبوع</p>')+'</div>'}).join(''));
+  bindClose();
+  document.getElementById('wPrev').onclick=()=>teacher(shift(start,-7));
+  document.getElementById('wNxt').onclick=()=>{if(shift(start,7)<=today())teacher(shift(start,7))};
+}
+
+function hook(){
+  if(!session)return;
+  const t=session.role==='teacher';
+  const anchor=document.getElementById(t?'studentsList':'studentSummary');
+  const id=t?'wTeacher':'wStudent';
+  if(anchor&&!document.getElementById(id)){
+    const b=document.createElement('button');b.id=id;b.className='btn gold big';
+    b.textContent=t?'🕌 ملخص العبادات':'🕌 عباداتي اليومية';b.style.cssText='width:100%;margin-bottom:12px';
+    b.onclick=()=>t?teacher(weekStart(today())):student();
+    anchor.parentNode.insertBefore(b,anchor);
+  }
+  [['wTeacher','teacher'],['wStudent','student']].forEach(([i,r])=>{const el=document.getElementById(i);if(el)el.hidden=session.role!==r});
+}
+let timer;
+new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(hook,200)}).observe(document.body,{childList:true,subtree:true});
 hook();
 })();
 </script>
