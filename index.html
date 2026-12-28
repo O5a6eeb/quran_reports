@@ -2056,21 +2056,21 @@ var RECITERS = [
     }
   }
 
-  function renderTeacherQuran(){
-    var el=gid('quranContent');
-    if(el)renderQuranContent(el);
+  function mountQuran(id,other,force){
+    var el=gid(id),o=gid(other);
+    if(!el)return;
+    if(o)o.innerHTML='';
+    if(force||!el.querySelector('#qSurahSel'))renderQuranContent(el);
   }
-  function renderStudentQuran(){
-    var el=gid('studentQuranContent');
-    if(el)renderQuranContent(el);
-  }
+  function renderTeacherQuran(force){mountQuran('quranContent','studentQuranContent',force)}
+  function renderStudentQuran(force){mountQuran('studentQuranContent','quranContent',force)}
 
   window.__qPlay=function(num,url){playAyah(num,url)};
   window.__qStop=function(){stopAudio()};
   window.__qNav=function(n){loadSurah(n)};
   window.__qReload=function(){
-    if(session&&session.role==='teacher')renderTeacherQuran();
-    else renderStudentQuran();
+    if(session&&session.role==='teacher')renderTeacherQuran(true);
+    else renderStudentQuran(true);
   };
   window.__qContinue=function(){var last=loadLast();if(last)loadSurah(last.s)};
 
@@ -2793,7 +2793,7 @@ async function teacher(start){
   openModal(head('🕌 ملخص العبادات')+'<div class="actions"><button class="btn secondary" id="wPrev">السابق</button><b>أسبوع '+start+'</b><button class="btn secondary" id="wNxt">التالي</button></div>'
     +q.data.map(r=>{const p=Math.round((Number(r.prayed)+Number(r.adhkar))/(elapsed*7)*100);
       return '<div class="card"><b>'+esc(r.name)+' · '+p+'%</b><div style="height:8px;border-radius:8px;background:rgba(128,128,128,.25)"><div style="height:8px;border-radius:8px;background:#f5b942;width:'+p+'%"></div></div>'
-        +(Number(r.days)?'<p class="muted">الصلوات '+r.prayed+' من '+elapsed*5+' (في وقتها '+r.ontime+') · الأذكار '+r.adhkar+' من '+elapsed*2+' · الصدقة '+(r.sadaqa?'✓':'—')+'</p>':'<p class="muted">لم يسجّل هذا الأسبوع</p>')+'</div>'}).join(''));
+        +(Number(r.days)?'<p class="muted">الصلوات '+r.prayed+' من '+elapsed*5+' [5 يومياً × أيام الأسبوع الماضية: '+elapsed+'] (في وقتها '+r.ontime+') · الأذكار '+r.adhkar+' من '+elapsed*2+' · الصدقة '+(r.sadaqa?'✓':'—')+'</p>':'<p class="muted">لم يسجّل هذا الأسبوع</p>')+'</div>'}).join(''));
   bindClose();
   document.getElementById('wPrev').onclick=()=>teacher(shift(start,-7));
   document.getElementById('wNxt').onclick=()=>{if(shift(start,7)<=today())teacher(shift(start,7))};
