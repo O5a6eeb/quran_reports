@@ -1879,7 +1879,7 @@ var RECITERS = [
     if(!textData||!textData.data)throw new Error('فشل تحميل نص السورة');
     var ayahs=textData.data.ayahs||[];
     var audios=(audioData&&audioData.data&&audioData.data.ayahs)||[];
-    return ayahs.map(function(a,i){return {number:a.numberInSurah,text:a.text,audio:audios[i]?audios[i].audio:null}});
+    return ayahs.map(function(a,i){return {number:a.numberInSurah,juz:a.juz,page:a.page,text:a.text,audio:audios[i]?audios[i].audio:null}});
   }
 
   function stopAudio(){
@@ -1909,6 +1909,70 @@ var RECITERS = [
     audioEl=new Audio(a.audio);playingAyah=a.number;updatePlayingUI();
     audioEl.play().catch(function(){toast('تعذر تشغيل الصوت','error')});
     audioEl.onended=function(){if(i+1<queue.length)playSeq(queue,i+1);else{playingAyah=null;updatePlayingUI()}};
+  }
+
+  var marking=false,marks={},markCat='نسيان',markUnit='word',markStudent='';
+  var CLS={'نسيان':'m1','ترددات':'m2','أخطاء لغوية':'m3'};
+  function paint(page,n){
+    page.querySelectorAll('.m1,.m2,.m3').forEach(function(x){x.classList.remove('m1','m2','m3')});
+    Object.keys(marks).forEach(function(k){
+      var m=marks[k];if(m.surah!==n)return;
+      var el=page.querySelector('.q-ayah[data-num="'+m.ayah+'"]');
+      if(el&&m.word!==null)el=el.querySelector('.q-w[data-w="'+m.word+'"]');
+      if(el)el.classList.add(CLS[m.cat]);
+    });
+    var c=gid('qCount');if(c)c.textContent=Object.keys(marks).reduce(function(t,k){return t+marks[k].count},0);
+  }
+  function mark(el,w,n,name,ayahs){
+    if(markUnit==='word'&&!w)return;
+    var num=Number(el.dataset.num),word=markUnit==='word'?Number(w.dataset.w):null,key=n+'|'+num+'|'+word;
+    var a=ayahs[num-1],old=marks[key];
+    if(markCat==='clear')delete marks[key];
+    else if(old&&old.cat===markCat)old.count++;
+    else marks[key]={surah:n,name:name,ayah:num,word:word,cat:markCat,count:1,juz:a.juz,page:a.page,text:word===null?'الآية كاملة':w.textContent};
+    paint(gid('qPage'),n);
+  }
+  function setupMarking(page,n,name,ayahs){
+    if(!(session&&session.role==='teacher'))return;
+    var box=document.createElement('div');page.parentNode.insertBefore(box,page);
+    var chip=function(attr,val,label,on){return '<button class="btn small '+(on?'gold':'secondary')+'" data-'+attr+'="'+val+'">'+label+'</button>'};
+    function draw(){
+      box.innerHTML='<button class="btn '+(marking?'gold':'secondary')+'" id="qMark" style="width:100%">'+(marking?'إيقاف وضع التسميع':'وضع التسميع')+'</button>'
+        +(marking?'<label>الطالب<select id="qStu"><option value="">اختر الطالب</option>'+myStudents().map(function(x){return '<option value="'+esc(x.code)+'"'+(String(x.code)===markStudent?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label>'
+        +'<div class="q-tools">'+chip('unit','word','على الكلمة',markUnit==='word')+chip('unit','ayah','على الآية',markUnit==='ayah')+'</div>'
+        +'<div class="q-tools">'+['نسيان','ترددات','أخطاء لغوية'].map(function(c){return chip('cat',c,c,markCat===c)}).join('')+chip('cat','clear','مسح',markCat==='clear')+'</div>'
+        +'<button class="btn gold" id="qMake" style="width:100%">إنشاء التقرير (<span id="qCount">0</span> خطأ)</button>':'');
+      gid('qMark').onclick=function(){marking=!marking;page.classList.remove('test');stopAudio();draw()};
+      box.querySelectorAll('[data-unit]').forEach(function(b){b.onclick=function(){markUnit=b.dataset.unit;draw()}});
+      box.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){markCat=b.dataset.cat;draw()}});
+      if(marking){
+        gid('qStu').onchange=function(){var v=this.value;if(markStudent&&v!==markStudent)marks={};markStudent=v;paint(page,n)};
+        gid('qMake').onclick=makeReport;
+      }
+      paint(page,n);
+    }
+    draw();
+  }
+  function makeReport(){
+    var list=Object.keys(marks).map(function(k){return marks[k]}).sort(function(a,b){return a.surah-b.surah||a.ayah-b.ayah||a.word-b.word});
+    if(!markStudent){toast('اختر الطالب أولاً','error');return}
+    if(!list.length){toast('لم تعلّم أي خطأ','error');return}
+    openReportModal(null);
+    if(!gid('reportForm'))return;
+    var uniq=function(a){return a.filter(function(x,i){return a.indexOf(x)===i})};
+    var juzs=uniq(list.map(function(m){return 'الجزء '+m.juz})),names=uniq(list.map(function(m){return m.name}));
+    var juz=juzs.length===1?juzs[0]:'أكثر من جزء';
+    var known=names.filter(function(x){return (JUZ[juz]||[]).indexOf(x)!==-1});
+    gid('studentPick').value=markStudent;
+    gid('juzSelect').value=juz;
+    selectedSurahs=new Set(known);buildSurahChips();
+    gid('surahExtra').value=names.filter(function(x){return known.indexOf(x)===-1}).join('، ');
+    gid('pageNumber').value=list[0].page;
+    gid('ayahNumber').value=list[0].ayah;
+    fillErrorsTo(document.querySelector('#r1_errorsTable tbody'),REC_CATS,list.map(function(m){return {category:m.cat,place:m.name+' '+m.ayah+': '+m.text,count:m.count,notes:''}}));
+    fillErrorsTo(document.querySelector('#r2_errorsTable tbody'),TAJ_CATS,[]);
+    ['r1_grade','r1_nextRequired','r2_grade','r2_nextRequired'].forEach(function(id){if(gid(id))gid(id).value=''});
+    saveDraft();
   }
 
   function renderQuranContent(container){
@@ -1944,7 +2008,7 @@ var RECITERS = [
       loading.style.display='none';
       var s=surahInfo(n);
       var size=Number(localStorage.getItem('qSize'))||26;
-      var html=ayahs.map(function(a){return '<span class="q-ayah" data-num="'+a.number+'"><span class="q-t">'+a.text+'</span> <span class="q-n">﴿'+a.number.toLocaleString('ar-EG')+'﴾</span> </span>'}).join('');
+      var html=ayahs.map(function(a){return '<span class="q-ayah" data-num="'+a.number+'"><span class="q-t">'+a.text.split(' ').map(function(w,i){return '<span class="q-w" data-w="'+i+'">'+w+'</span>'}).join(' ')+'</span> <span class="q-n">﴿'+a.number.toLocaleString('ar-EG')+'﴾</span> </span>'}).join('');
       list.innerHTML='<div class="q-tools"><button class="btn secondary small" id="qSmall">أ−</button><button class="btn secondary small" id="qBig">أ+</button><button class="btn secondary small" id="qTest">وضع الاختبار</button></div>'
         +'<div class="q-rep"><label>من آية<input type="number" id="qFrom" min="1" value="1"></label><label>إلى<input type="number" id="qTo" min="1" value="'+Math.min(5,ayahs.length)+'"></label><label>التكرار<input type="number" id="qTimes" min="1" max="50" value="3"></label></div>'
         +'<button class="btn gold" id="qRepeat" style="width:100%">تشغيل وتكرار المقطع</button>'
@@ -1952,6 +2016,7 @@ var RECITERS = [
         +'<div class="q-page" id="qPage" style="font-size:'+size+'px">'+html+'</div>'
         +'<div class="q-nav"><button class="btn secondary small" onclick="window.__qNav('+(n>1?n-1:1)+')">السورة السابقة</button><button class="btn secondary small" onclick="window.__qNav('+(n<114?n+1:114)+')">السورة التالية</button></div>';
       var page=gid('qPage');
+      setupMarking(page,n,s.name,ayahs);
       function zoom(d){size=Math.max(20,Math.min(44,size+d));page.style.fontSize=size+'px';localStorage.setItem('qSize',size)}
       gid('qSmall').onclick=function(){zoom(-2)};
       gid('qBig').onclick=function(){zoom(2)};
@@ -1963,6 +2028,7 @@ var RECITERS = [
       };
       page.onclick=function(e){
         var el=e.target.closest('.q-ayah');if(!el)return;
+        if(marking){mark(el,e.target.closest('.q-w'),n,s.name,ayahs);return}
         var num=Number(el.dataset.num);saveLast(n,num);
         if(page.classList.contains('test')){el.classList.toggle('shown');return}
         playAyah(num,ayahs[num-1].audio);
@@ -2016,6 +2082,7 @@ var RECITERS = [
       '.q-tools{display:flex;gap:8px;margin:12px 0}.q-rep{display:flex;gap:8px;margin-bottom:8px}.q-rep label{flex:1}.q-rep input{width:100%}'+
       '.q-page{font-family:"Amiri Quran","Amiri",serif;line-height:2.4;text-align:justify;direction:rtl}'+
       '.q-page .q-ayah{display:inline;padding:0;border:0;background:none;cursor:pointer}.q-page .q-ayah.playing{background:rgba(245,185,66,.25)}'+
+      '.q-page .m1{background:rgba(239,68,68,.45)}.q-page .m2{background:rgba(245,158,11,.45)}.q-page .m3{background:rgba(59,130,246,.45)}.q-w{border-radius:4px}.q-tools{flex-wrap:wrap}'+
       '.q-n{color:var(--gold2)}.q-page.test .q-ayah:not(.shown) .q-t{color:transparent;background:rgba(128,128,128,.3);border-radius:6px}'+
       '.q-nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}';
     document.head.appendChild(s);
