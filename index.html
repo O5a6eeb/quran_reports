@@ -2800,20 +2800,20 @@ async function teacher(start){
 }
 
 function hook(){
-  if(!session)return;
-  const t=session.role==='teacher';
-  const anchor=document.getElementById(t?'studentsList':'studentSummary');
-  const id=t?'wTeacher':'wStudent';
-  if(anchor&&!document.getElementById(id)){
-    const b=document.createElement('button');b.id=id;b.className='btn gold big';
-    b.textContent=t?'🕌 ملخص العبادات':'🕌 عباداتي اليومية';b.style.cssText='width:100%;margin-bottom:12px';
-    b.onclick=()=>t?teacher(weekStart(today())):student();
-    anchor.parentNode.insertBefore(b,anchor);
+  let el=document.getElementById('wFab');
+  if(!el){
+    el=document.createElement('button');el.id='wFab';el.className='btn gold';
+    el.style.cssText='position:fixed;left:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+    el.onclick=()=>session.role==='teacher'?teacher(weekStart(today())):student();
+    document.body.appendChild(el);
   }
-  [['wTeacher','teacher'],['wStudent','student']].forEach(([i,r])=>{const el=document.getElementById(i);if(el)el.hidden=session.role!==r});
+  const hide=!session||!!(modalEl&&modalEl.isConnected);
+  if(el.hidden!==hide)el.hidden=hide;
+  if(session){const label=session.role==='teacher'?'🕌 ملخص العبادات':'🕌 عباداتي';if(el.textContent!==label)el.textContent=label}
 }
 let timer;
-new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(hook,200)}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(hook,200)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+setInterval(hook,1500);
 hook();
 })();
 </script>
