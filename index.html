@@ -1547,7 +1547,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 
   async function loadMaterials(){
     try{
-      var res=await fetchAll(()=>db.from('materials').select('*').order('created_at',{ascending:false}).order('id'));
+      var res=await fetchAll(()=>db.from('materials').select('*').neq('scope','public').order('created_at',{ascending:false}).order('id'));
       if(res.error)throw res.error;
       materials=res.data||[];
     }catch(e){console.error('loadMaterials',e)}
@@ -2823,6 +2823,58 @@ function hook(){
 let timer;
 new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(hook,200)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
 setInterval(hook,1500);
+hook();
+})();
+</script>
+<script>
+(function(){
+async function open(){
+  const me=await db.from('accounts').select('is_admin').eq('code',session.code).maybeSingle();
+  const admin=!!(me.data&&me.data.is_admin)&&session.role==='teacher';
+  const q=await db.from('materials').select('*').eq('scope','public').order('created_at',{ascending:false});
+  if(q.error){toast(q.error.message,'error');return}
+  openModal('<div class="modal-head"><h2>📚 المكتبة العامة</h2><button class="icon-btn" data-close>✕</button></div>'
+    +(admin?'<div class="card"><label>العنوان<input id="pubTitle"></label><label>رابط<input id="pubUrl" type="url" placeholder="https://"></label><label>أو ملف<input id="pubFile" type="file"></label><button class="btn gold" id="pubAdd" style="width:100%">إضافة</button></div>':'')
+    +(q.data.map(m=>'<div class="card"><b>'+esc(m.title)+'</b><div class="actions">'
+      +(/^https?:\/\//i.test(m.url||'')?'<a class="btn gold small" target="_blank" rel="noopener" href="'+esc(m.url)+'">فتح</a>':'')
+      +(admin?'<button class="btn secondary small" data-del="'+m.id+'">حذف</button>':'')+'</div></div>').join('')||'<p class="muted">لا توجد مواد بعد.</p>'));
+  document.querySelectorAll('.modal [data-close]').forEach(b=>b.onclick=closeModal);
+  if(!admin)return;
+  document.getElementById('pubAdd').onclick=async function(){
+    const title=document.getElementById('pubTitle').value.trim(),file=document.getElementById('pubFile').files[0];
+    let url=document.getElementById('pubUrl').value.trim(),path=null;
+    if(!title||(!file&&!/^https?:\/\//i.test(url))){toast('أدخل العنوان ورابطاً أو ملفاً','error');return}
+    this.disabled=true;
+    if(file){
+      path=session.code+'/public-'+Date.now()+'.'+(file.name.split('.').pop().replace(/[^a-z0-9]/gi,'')||'bin');
+      const up=await db.storage.from('materials').upload(path,file);
+      if(up.error){this.disabled=false;toast(up.error.message,'error');return}
+      url=db.storage.from('materials').getPublicUrl(path).data.publicUrl;
+    }
+    const r=await db.from('materials').insert({teacher_code:session.code,title:title,url:url,file_path:path,type:file?'file':'link',scope:'public'});
+    if(r.error){this.disabled=false;toast(r.error.message,'error');return}
+    open();
+  };
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    const m=q.data.find(x=>String(x.id)===b.dataset.del);
+    if(!window.confirm('حذف «'+m.title+'»؟'))return;
+    const r=await db.from('materials').delete().eq('id',m.id);
+    if(r.error){toast(r.error.message,'error');return}
+    if(m.file_path)await db.storage.from('materials').remove([m.file_path]);
+    open();
+  });
+}
+function hook(){
+  let el=document.getElementById('pubFab');
+  if(!el){
+    el=document.createElement('button');el.id='pubFab';el.className='btn gold';el.textContent='📚 المكتبة العامة';
+    el.style.cssText='position:fixed;left:14px;bottom:calc(144px + env(safe-area-inset-bottom,0px));z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+    el.onclick=open;document.body.appendChild(el);
+  }
+  const hide=!session||!!(modalEl&&modalEl.isConnected);
+  if(el.hidden!==hide)el.hidden=hide;
+}
+setInterval(hook,800);
 hook();
 })();
 </script>
