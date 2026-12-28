@@ -516,6 +516,15 @@ function toast(m,t='ok'){const c=$('toastContainer'),e=document.createElement('d
 const setLoading=on=>document.body.classList.toggle('loading',on);
 
 let modalEl=null;
+async function fetchAll(make){
+  let out=[];
+  for(;;){
+    const r=await make().range(out.length,out.length+999);
+    if(r.error)return r;
+    if(!r.data.length)return{data:out,error:null};
+    out=out.concat(r.data);
+  }
+}
 function openModal(html,cls=''){closeModal();const ov=document.createElement('div');ov.className='modal-overlay';ov.innerHTML='<div class="modal '+cls+'">'+html+'</div>';ov.addEventListener('click',e=>{if(e.target===ov)closeModal()});document.body.appendChild(ov);modalEl=ov;return ov}
 function closeModal(){if(modalEl){modalEl.remove();modalEl=null}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
@@ -641,10 +650,10 @@ async function refresh(silent){
   if(!loaded&&!silent)skeletons();
   try{
     const[a,b,c,d4]=await Promise.all([
-      db.from('accounts').select('*').order('created_at',{ascending:true}),
-      db.from('reports').select('*').order('created_at',{ascending:false}),
-      db.from('plans').select('*').order('created_at',{ascending:false}),
-      db.from('attendance').select('*').order('date',{ascending:false})
+      fetchAll(()=>db.from('accounts').select('*').order('created_at',{ascending:true}).order('id')),
+      fetchAll(()=>db.from('reports').select('*').order('created_at',{ascending:false}).order('id')),
+      fetchAll(()=>db.from('plans').select('*').order('created_at',{ascending:false}).order('id')),
+      fetchAll(()=>db.from('attendance').select('*').order('date',{ascending:false}).order('id'))
     ]);
     if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;
     accounts=a.data||[];reports=b.data||[];plans=c.data||[];attendance=d4.error?[]:(d4.data||[]);loaded=true;
@@ -1102,7 +1111,7 @@ if(r2.error)throw r2.error;
 }
 
 function openRegisterTeacherModal(){
-  openModal('<div class="modal-head"><h2>إنشاء حساب معلم</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="regTeacherForm"><div class="form-grid"><div><label>الاسم الكامل</label><input id="regName" required placeholder="مثال: الشيخ أحمد"></div><div><label>الكود (اتركه فارغاً للتوليد التلقائي)</label><input id="regCode" inputmode="numeric" placeholder="مثال: 500"></div><div><label>كلمة السر (6 خانات على الأقل)</label><input id="regPass" placeholder="اختياري"></div></div><p class="muted" style="margin-top:-6px">مهم: احفظ الكود وكلمة السر بعد الإنشاء — لا يوجد استرجاع ذاتي.</p><div class="actions"><button type="submit" class="btn gold big">إنشاء الحساب</button><button type="button" class="btn secondary" data-close>إلغاء</button></div></form></div>','confirm');
+  openModal('<div class="modal-head"><h2>إنشاء حساب معلم</h2><button class="icon-btn" data-close>✕</button></div><div class="modal-body"><form id="regTeacherForm"><div class="form-grid"><div><label>رمز الدعوة</label><input id="regInvite" required></div><div><label>الاسم الكامل</label><input id="regName" required placeholder="مثال: الشيخ أحمد"></div><div><label>الكود (اتركه فارغاً للتوليد التلقائي)</label><input id="regCode" inputmode="numeric" placeholder="مثال: 500"></div><div><label>كلمة السر (6 خانات على الأقل)</label><input id="regPass" placeholder="اختياري"></div></div><p class="muted" style="margin-top:-6px">مهم: احفظ الكود وكلمة السر بعد الإنشاء — لا يوجد استرجاع ذاتي.</p><div class="actions"><button type="submit" class="btn gold big">إنشاء الحساب</button><button type="button" class="btn secondary" data-close>إلغاء</button></div></form></div>','confirm');
   modalEl.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeModal});
   document.getElementById('regTeacherForm').onsubmit=async function(ev){
     ev.preventDefault();
@@ -1112,7 +1121,7 @@ function openRegisterTeacherModal(){
     if(!name){toast('أدخل الاسم','error');return}
     if(!pass)pass=code?code+code:'';
 try{
-      var res=await db.rpc('create_teacher',{p_name:name,p_code:code,p_pass:pass});
+      var res=await db.rpc('create_teacher',{p_name:name,p_code:code,p_pass:pass,p_invite:document.getElementById('regInvite').value.trim()});
 if(res.error)throw res.error;
 code=res.data;
       closeModal();
@@ -1538,7 +1547,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 
   async function loadMaterials(){
     try{
-      var res=await db.from('materials').select('*').order('created_at',{ascending:false});
+      var res=await fetchAll(()=>db.from('materials').select('*').order('created_at',{ascending:false}).order('id'));
       if(res.error)throw res.error;
       materials=res.data||[];
     }catch(e){console.error('loadMaterials',e)}
@@ -2654,7 +2663,7 @@ async function sendPdf(name){
 }
 async function monthly(month){
   const [y,m]=month.split('-').map(Number);
-  const q=await db.from('attendance').select('student_code,date,status').gte('date',month+'-01').lte('date',month+'-'+new Date(y,m,0).getDate());
+  const q=await fetchAll(()=>db.from('attendance').select('student_code,date,status').gte('date',month+'-01').lte('date',month+'-'+new Date(y,m,0).getDate()).order('id'));
   if(q.error){toast(q.error.message,'error');return}
   const rows=myStudents().map(st=>{
     const days={};q.data.filter(a=>String(a.student_code)===String(st.code)).forEach(a=>days[a.date]=a.status);
