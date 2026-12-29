@@ -2878,5 +2878,10 @@ setInterval(hook,800);
 hook();
 })();
 </script>
+<script>
+(function(){const a=document.createElement('a');a.id='lesFab';a.className='btn gold';a.href='lessons.html';a.textContent='📖 الدروس';
+a.style.cssText='position:fixed;left:14px;bottom:calc(196px + env(safe-area-inset-bottom,0px));z-index:40;text-decoration:none';document.body.appendChild(a);
+setInterval(()=>{a.style.display=(!session||(modalEl&&modalEl.isConnected))?'none':''},800);a.style.display='none'})();
+</script>
 </body>
 </html>
